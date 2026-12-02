@@ -2,7 +2,7 @@ library(shiny)
 library(shinythemes)
 library(waiter)
 
-full_app <- isTRUE(getOption("DIMPLE.full_app", FALSE))
+full_app <- TRUE #isTRUE(getOption("DIMPLE.full_app", FALSE))
 
 app_card <- function(title, subtitle = NULL, ..., class = NULL) {
   div(
