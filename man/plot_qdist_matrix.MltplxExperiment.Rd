@@ -8,7 +8,8 @@
   mltplx_experiment,
   slide_ids,
   mode = "heatmap",
-  net_threshold = 0
+  net_threshold = 0,
+  ...
 )
 }
 \arguments{
@@ -21,6 +22,11 @@ to print}
 
 \item{net_threshold}{When mode is "network", edges below this absolute value are
 excluded from the plot}
+
+\item{...}{Additional arguments to the single-slide plotting method.}
+}
+\value{
+list of ggplot2 objects
 }
 \description{
 Plots quantile distance matrices for selected slides in a \code{MltplxExperiment} object

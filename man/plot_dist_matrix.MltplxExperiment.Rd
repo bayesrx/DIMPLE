@@ -9,7 +9,8 @@
   slide_ids,
   mode = "heatmap",
   net_threshold = 0,
-  invert_dist = TRUE
+  invert_dist = TRUE,
+  ...
 )
 }
 \arguments{
@@ -22,6 +23,13 @@ to print}
 
 \item{net_threshold}{When mode is "network", edges below this absolute value are
 excluded from the plot}
+
+\item{invert_dist}{Use one minus distance for network edge weights.}
+
+\item{...}{Additional arguments to the single-slide plotting method.}
+}
+\value{
+list of ggplot2 objects
 }
 \description{
 Plots distance matrices for selected slides in a \code{MltplxExperiment} object

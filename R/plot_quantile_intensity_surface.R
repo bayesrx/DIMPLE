@@ -15,9 +15,12 @@
 plot_quantile_intensity_surface <- function(mltplx_experiment,mask_type,q_probs,slide_ids) {
   objs <- filter_mltplx_objects(mltplx_experiment,slide_ids)
 
-  df <- purrr::map_df(1:length(objs),\(i) {
+  ids <- vapply(objs, function(obj) as.character(obj$slide_id), character(1))
+  objs <- objs[match(slide_ids[slide_ids %in% ids], ids)]
+  if (!length(objs)) stop("No selected slides are present in this experiment.")
+  df <- purrr::map_df(seq_along(objs),\(i) {
     obj <- objs[[i]]
-    if(!is.null(obj$quantile_dist) &&
+    if(is.list(obj$quantile_dist) && !is.null(obj$quantile_dist$mask_type) &&
       obj$quantile_dist$mask_type == mask_type &&
       all(obj$quantile_dist$quantiles$p1 == q_probs$from) &&
       all(obj$quantile_dist$quantiles$p2 == q_probs$to)
@@ -37,22 +40,12 @@ plot_quantile_intensity_surface <- function(mltplx_experiment,mask_type,q_probs,
       q_fac_for_plot = map2_chr(p1, p2, ~ paste0(.x, "-", .y)) %>% as.factor()
     )
 
-  lapply(slide_ids,\(id) {
-
-    ppp<-objs[[which(sapply(objs, "[[", 1)==id)]]$mltplx_image$ppp
-    d<-df %>%dplyr::filter(slide_id == id)
-    ggplot(d,aes(X,Y)) +
-      geom_tile(aes(fill=q_fac_for_plot)) +
-      scale_fill_grey(start=0.2,end=0.8,name=paste0("Quantile of ", mask_type))+
-      geom_point(aes(X,Y,color=type,shape=type),data=cbind.data.frame(X=ppp$x,Y=ppp$y,type=ppp$marks),size=2)+
-      scale_shape_manual(name = "type",
-                         label = levels(ppp$marks),
-                         values=1:nlevels(ppp$marks),drop=FALSE) +
-      scale_color_manual(name = "type",
-                         label = levels(ppp$marks),
-                         values=rep_len(cbfp, length(unique(ppp$marks))+1),drop=FALSE) +
-      ggtitle(paste0("Quantile intensity plot for slide id ", id)) -> p
-    p
+  types <- sort(unique(unlist(lapply(objs, function(obj) obj$mltplx_image$cell_types))))
+  lapply(objs, function(obj) {
+    d <- df[df$slide_id == obj$slide_id, ]
+    background <- geom_tile(data = d, aes(X, Y, fill = q_fac_for_plot), inherit.aes = FALSE)
+    slide_plot(obj$mltplx_image, obj$slide_id, types = types, background = background) +
+      scale_fill_grey(start = 0.2, end = 0.8, name = paste("Quantile of", mask_type)) +
+      ggtitle(paste("Quantile intensity plot for slide id", obj$slide_id))
   })
 }
-

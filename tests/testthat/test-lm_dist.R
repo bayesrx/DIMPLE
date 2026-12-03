@@ -151,7 +151,7 @@ test_that("Adjust counts",{
     group_by(patient_id,group,Immune,Other) %>%
     summarise(dist = median(dist)) %>%
     ungroup()
-  expect_true(isTRUE(all.equal(unname(coef(lm(dist ~ group + Immune + Other,data=df)))[2],
+  expect_true(isTRUE(all.equal(unname(coef(lm(dist ~ group + log1p(Immune) + log1p(Other),data=df)))[2],
             res1 %>% filter(type1 == "Immune",type2 == "Other") %>% pull(estimate))))
 
   # check after NOT adjusting for counts

@@ -174,6 +174,11 @@ new_MltplxExperiment = function(x, y, marks, slide_id, window_sizes = NULL,
       })
   })
 
+  count_types <- if (is.factor(marks)) levels(marks) else sort(unique(as.character(marks)))
+  mltplx_objects <- lapply(mltplx_objects, function(obj) {
+    obj$count_types <- count_types
+    obj
+  })
   ids <- unlist(lapply(mltplx_objects,\(obj) obj$slide_id))
   ids_orig_order <- unique(slide_id)
   mltplx_objects <- mltplx_objects[order(match(ids,ids_orig_order))]
@@ -390,8 +395,24 @@ dist_to_df.MltplxExperiment <- function(mltplx_experiment,reduce_symmetric = FAL
            type2 = factor(type2,levels = sort(levels(.$type2))))
 }
 
+#' Summarize an experiment by slide
+#' @param mltplx_experiment A MltplxExperiment.
+#' @param include_counts Append count columns named with the count_ prefix. Defaults
+#'   to FALSE to preserve the historical experiment summary.
+#' @return A table of slide metadata and available pairwise distances.
 #' @export
-as_tibble.MltplxExperiment <- function(mltplx_experiment) {
+as_tibble.MltplxExperiment <- function(mltplx_experiment, include_counts = FALSE) {
+  if (include_counts) {
+    counts <- cell_type_counts(mltplx_experiment) %>%
+      rename_with(~ paste0("count_", .x), -any_of("slide_id"))
+    if (is.null(mltplx_experiment$metadata) && is.null(mltplx_experiment$dist_metric_name))
+      return(counts)
+    summary <- as_tibble.MltplxExperiment(mltplx_experiment)
+    if (length(intersect(setdiff(names(counts), "slide_id"), names(summary))))
+      stop("A count column name conflicts with an existing summary column.")
+    return(dplyr::left_join(counts["slide_id"], summary, by = "slide_id") %>%
+             dplyr::left_join(counts, by = "slide_id"))
+  }
   if(is.null(mltplx_experiment$dist_metric_name) &&
      is.null(mltplx_experiment$metadata)){
     stop("no metadata attached and no distance matrices generated")
@@ -477,7 +498,42 @@ update_qdist.MltplxExperiment <- function(mltplx_experiment,
 #' @return dataframe of cell type counts in boject
 #' @export
 cell_type_counts.MltplxExperiment <- function(mltplx_experiment) {
-  map_df(mltplx_experiment$mltplx_objects,cell_type_counts)
+  counts <- map_df(mltplx_experiment$mltplx_objects, cell_type_counts)
+  if (!nrow(counts)) return(counts)
+  mutate(counts, across(-any_of("slide_id"), ~ tidyr::replace_na(.x, 0L)))
 }
 
 
+
+#' @export
+length.MltplxExperiment <- function(x) length(x$mltplx_objects)
+
+#' @export
+as.list.MltplxExperiment <- function(x, ...) x$mltplx_objects
+
+#' @export
+c.MltplxExperiment <- function(..., recursive = FALSE) {
+  experiments <- list(...)
+  if (recursive || !all(vapply(experiments, inherits, logical(1), "MltplxExperiment")))
+    stop("Combine MltplxExperiment objects with recursive = FALSE.")
+  result <- experiments[[1]]
+  settings <- setdiff(names(unclass(result)), c("slide_ids", "metadata", "mltplx_objects"))
+  for (x in experiments[-1]) {
+    other <- setdiff(names(unclass(x)), c("slide_ids", "metadata", "mltplx_objects"))
+    if (!setequal(settings, other) ||
+        !all(vapply(settings, function(key) identical(unclass(result)[[key]], unclass(x)[[key]]), logical(1))))
+      stop("Experiments must have matching processing settings.")
+  }
+  result$mltplx_objects <- do.call(c, unname(lapply(experiments, as.list)))
+  result$slide_ids <- unname(vapply(result$mltplx_objects, function(s) as.character(s$slide_id), character(1)))
+  if (anyDuplicated(result$slide_ids)) stop("Slide IDs must be unique across experiments.")
+  metadata <- lapply(experiments, function(x) x$metadata)
+  if (!all(vapply(metadata, is.null, logical(1)))) {
+    metadata <- lapply(experiments, function(x) {
+      if (!is.null(x$metadata)) return(x$metadata)
+      tibble::tibble(slide_id = vapply(as.list(x), function(s) as.character(s$slide_id), character(1)))
+    })
+    result$metadata <- dplyr::bind_rows(metadata)
+  }
+  result
+}

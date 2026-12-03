@@ -11,7 +11,9 @@ lm_dist(
   covariates = NULL,
   slide_ids = NULL,
   types = NULL,
-  adjust_counts = TRUE
+  adjust_counts = TRUE,
+  method = c("lm", "lmer"),
+  counts_transform = log1p
 )
 }
 \arguments{
@@ -28,6 +30,12 @@ lm_dist(
 \item{types}{vector of types}
 
 \item{adjust_counts}{whether or not to adjust for the total counts of each cell type in the linear model}
+
+\item{method}{Use lm for patient-level aggregation of distances and counts, or lmer
+for slide-level data with a patient random intercept and Satterthwaite tests.}
+
+\item{counts_transform}{Function applied to each count predictor after optional
+aggregation. Defaults to log1p. Use identity for raw counts.}
 }
 \value{
 tibble containing all pairwise type comparisons between the groups in the grouping factor, along with inferential statistics

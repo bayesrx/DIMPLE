@@ -22,7 +22,7 @@ Imports:
     viridis,
     furrr,
     progressr,
-    ggnetwork,
+    ggraph,
     igraph,
     stringr,
     shiny,
@@ -32,6 +32,7 @@ Imports:
     digest,
     readxl
 Suggests: 
+    lmerTest,
     covr,
     knitr,
     rmarkdown,
