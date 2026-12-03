@@ -384,11 +384,11 @@ fluidPage(
                   accept = c(".RDS", ".rds")
               ),
               div(class = "upload-or", "or"),
-              actionButton(
+              shinyjs::disabled(actionButton(
                   "exampledata",
                   "Use lung cancer example",
                   class = "btn-primary btn-block"
-              ),
+              )),
               p(
                   "The example dataset is downloaded once from the DIMPLE GitHub release and cached locally.",
                   class = "helper-text"
@@ -417,7 +417,6 @@ fluidPage(
         column(
           width = 8,
           uiOutput("experiment_overview"),
-          tags$details(tags$summary("Cell counts for the selected slide"), tableOutput("slide_counts")),
           plot_card(
             "Cell locations",
             "Observed cell locations for the selected slide.",

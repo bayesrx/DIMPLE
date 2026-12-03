@@ -62,92 +62,70 @@ function(input, output, session) {
 
   experiment <- reactiveVal(NULL)
 
-  loaded_experiment <- reactive({
-    if (!is.null(input$file1)) {
-      inFile <- input$file1
-      objects <- lapply(inFile$datapath, readRDS)
-      validate(need(all(vapply(objects, inherits, logical(1), "MltplxExperiment")),
-                    "Each file must contain a MltplxExperiment."))
-      exp <- if (length(objects) == 1L) objects[[1]] else do.call(c, objects)
-    } else {
-      req(input$exampledata)
+  session$onFlushed(function() shinyjs::enable("exampledata"), once = TRUE)
 
-      lung_url <- "https://github.com/bayesrx/DIMPLE/releases/download/lung-data-v1/lung_experiment_10_30_jsd_qdist.RDS"
-      lung_sha256 <- "75a4beaac18d0dc0789507b491061d4a270a674e76cf9c34b6eea8f7c72e583b"
-      cache_dir <- file.path(tools::R_user_dir("DIMPLE", which = "cache"), "shiny")
-      lung_file <- file.path(cache_dir, "lung_experiment_10_30_jsd_qdist.RDS")
-
-      if (!file.exists(lung_file)) {
-        dir.create(cache_dir, recursive = TRUE, showWarnings = FALSE)
-        temp_file <- tempfile(pattern = "dimple-lung-", tmpdir = cache_dir, fileext = ".RDS")
-        on.exit(unlink(temp_file), add = TRUE)
-
-        download_error <- NULL
-        shiny::withProgress(message = "Downloading lung cancer example data...", value = 0, {
-          shiny::incProgress(0.1, detail = "Downloading 121 MB data file")
-          status <- tryCatch(
-            utils::download.file(lung_url, temp_file, mode = "wb", quiet = TRUE),
-            error = function(e) {
-              download_error <<- conditionMessage(e)
-              NA_integer_
-            }
-          )
-
-          if (is.na(status) || status != 0L || !file.exists(temp_file)) {
-            if (is.null(download_error)) {
-              download_error <- paste0("download.file returned status ", status)
-            }
-            stop("Unable to download the lung example data: ", download_error, call. = FALSE)
-          }
-
-          shiny::incProgress(0.8, detail = "Verifying downloaded data")
-          downloaded_sha256 <- digest::digest(
-            temp_file,
-            algo = "sha256",
-            serialize = FALSE,
-            file = TRUE
-          )
-
-          if (!identical(tolower(downloaded_sha256), tolower(lung_sha256))) {
-            stop(
-              "The downloaded lung example data failed SHA-256 verification. Please try again.",
-              call. = FALSE
-            )
-          }
-
-          if (!file.rename(temp_file, lung_file)) {
-            stop("Unable to move the downloaded lung example data into the cache.", call. = FALSE)
-          }
-          shiny::incProgress(0.1, detail = "Done")
-        })
+  observeEvent(input$file1, {
+    tryCatch({
+      objects <- lapply(input$file1$datapath, readRDS)
+      if (!all(vapply(objects, inherits, logical(1), "MltplxExperiment"))) {
+        stop("Each file must contain a MltplxExperiment.")
       }
-
-      exp <- readRDS(lung_file)
-    }
-
-    cell_types <- get_cell_types(exp)
-    first_slide <- if (length(exp$slide_ids) > 0) exp$slide_ids[[1]] else ""
-
-    updateSelectInput(
-      session,
-      inputId = "slide_ids_to_plot",
-      label = "Slide",
-      choices = exp$slide_ids,
-      selected = first_slide
-    )
-    updateSelectInput(
-      session,
-      inputId = "slide_ids_to_plot_mask",
-      label = "Slide",
-      choices = exp$slide_ids,
-      selected = first_slide
-    )
-
-    exp
+      experiment(if (length(objects) == 1L) objects[[1]] else do.call(c, objects))
+    }, error = function(e) showNotification(conditionMessage(e), type = "error"))
   })
 
-  observeEvent(loaded_experiment(), {
-    experiment(loaded_experiment())
+  load_lung_example <- function() {
+    filename <- "lung_experiment_10_30_jsd_qdist.RDS"
+    url <- paste0("https://github.com/bayesrx/DIMPLE/releases/download/lung-data-v1/", filename)
+    sha256 <- "75a4beaac18d0dc0789507b491061d4a270a674e76cf9c34b6eea8f7c72e583b"
+    cache_dir <- file.path(tools::R_user_dir("DIMPLE", which = "cache"), "shiny")
+    dir.create(cache_dir, recursive = TRUE, showWarnings = FALSE)
+    if (file.access(cache_dir, 2) != 0L) cache_dir <- tempdir()
+    cached <- file.path(cache_dir, filename)
+
+    read_example <- function(path) {
+      obj <- readRDS(path)
+      if (!inherits(obj, "MltplxExperiment")) stop("Invalid example experiment.")
+      obj
+    }
+
+    if (file.exists(cached)) {
+      obj <- tryCatch(read_example(cached), error = function(e) NULL)
+      if (!is.null(obj)) return(obj)
+      unlink(cached)
+    }
+
+    tmp <- tempfile("dimple-lung-", tmpdir = cache_dir)
+    on.exit(unlink(tmp), add = TRUE)
+    old_timeout <- options(timeout = max(600, getOption("timeout", 60)))
+    on.exit(options(old_timeout), add = TRUE)
+    for (attempt in 1:2) {
+      setProgress(value = 0.1, detail = if (attempt == 1L) "Downloading 121 MB from GitHub" else "Retrying download")
+      error <- tryCatch({
+        status <- utils::download.file(url, tmp, mode = "wb", quiet = TRUE)
+        if (status != 0L) stop("GitHub download failed.")
+        setProgress(value = 0.8, detail = "Verifying downloaded data")
+        if (digest::digest(file = tmp, algo = "sha256") != sha256) stop("File checksum mismatch.")
+        NULL
+      }, error = conditionMessage)
+      if (is.null(error)) break
+      if (attempt == 2L) stop(error, call. = FALSE)
+    }
+    setProgress(value = 0.9, detail = "Reading example experiment")
+    obj <- read_example(tmp)
+    if (!file.exists(cached)) file.rename(tmp, cached)
+    obj
+  }
+
+  observeEvent(input$exampledata, {
+    tryCatch(
+      withProgress(message = "Loading lung cancer example", value = 0, {
+        experiment(load_lung_example())
+      }),
+      error = function(e) showNotification(
+        paste("Could not load the lung cancer example.", conditionMessage(e)), type = "error"
+      )
+    )
   })
 
   output$data_status <- renderUI({
@@ -183,7 +161,7 @@ function(input, output, session) {
       choices = exp$slide_ids,
       selected = first_slide
     )
-  }, ignoreInit = TRUE)
+  })
 
   output$experiment_overview <- renderUI({
     exp <- experiment()
@@ -213,15 +191,6 @@ function(input, output, session) {
     )
   })
 
-  output$slide_counts <- renderTable({
-    exp <- req(experiment())
-    id <- req(input$slide_ids_to_plot)
-    obj <- exp[[match(id, exp$slide_ids)]]
-    types <- get_cell_types(exp)
-    row <- tibble::as_tibble(obj, types = types)
-    tibble::tibble(`Cell type` = types, Count = unlist(row[paste0("count_", types)], use.names = FALSE))
-  })
-
   ppplot <- function() {
     req(experiment())
     req(input$slide_ids_to_plot)
@@ -229,26 +198,32 @@ function(input, output, session) {
   }
 
   # Use R expressions so user-supplied labels are quoted as data in exported code.
-  show_code <- function(expr, helpers = character()) {
-    paste(c("# Load your current MltplxExperiment as exp before running this code.",
-            "library(DIMPLE)", "library(dplyr)", "library(ggplot2)",
-            paste("app_theme <-", paste(deparse(app_theme), collapse = "\n")), helpers,
-            deparse(bquote((function() {
-              old_theme <- theme_set(app_theme())
-              on.exit(theme_set(old_theme))
-              print(.(expr))
-            })()), width.cutoff = 90L)), collapse = "\n")
+  show_code <- function(expr) {
+    first_plot <- identical(expr[[1L]], as.name("[["))
+    if (first_plot) expr <- expr[[2L]]
+    args <- as.list(expr)[-1L]
+    values <- vapply(args, function(x) paste(deparse(x), collapse = "\n  "), character(1))
+    labels <- names(args)
+    if (!is.null(labels)) {
+      named <- nzchar(labels)
+      values[named] <- paste0(labels[named], " = ", values[named])
+    }
+    fun <- paste(deparse(expr[[1L]]), collapse = "")
+    end <- if (first_plot) ")[[1]]" else ")"
+    line <- paste0(fun, "(", paste(values, collapse = ", "), end)
+    if (nchar(line) <= 80L && !grepl("\n", line)) return(line)
+    paste0(fun, "(\n  ", paste(values, collapse = ",\n  "), "\n", end)
   }
-  output$ppplot_code <- renderText(show_code(bquote(plot_ppp(exp, .(req(input$slide_ids_to_plot)))[[1]])))
+  output$ppplot_code <- renderText(show_code(bquote(DIMPLE::plot_ppp(exp, slide_ids = .(req(input$slide_ids_to_plot)))[[1]])))
   output$intensity_plot_code <- renderText(show_code(bquote(
-    plot_intensity_surface(exp, slide_ids = .(req(input$slide_ids_to_plot)),
+    DIMPLE::plot_intensity_surface(exp, slide_ids = .(req(input$slide_ids_to_plot)),
                            types = .(req(input$cell_types_to_plot)))[[1]]
   )))
   matrix_call <- function(quantile = FALSE) {
     prefix <- if (quantile) "dm_plot_mode_qdist" else "dm_plot_mode"
     mode <- req(input[[prefix]])
     id <- req(if (quantile) input$slide_ids_to_plot_mask else input$slide_ids_to_plot)
-    fun <- if (quantile) quote(plot_qdist_matrix) else quote(plot_dist_matrix)
+    fun <- if (quantile) quote(DIMPLE::plot_qdist_matrix) else quote(DIMPLE::plot_dist_matrix)
     args <- list(quote(exp), slide_ids = id, mode = mode)
     if (identical(mode, "network")) {
       cutoff <- input[[paste0(prefix, "_threshold")]]
@@ -260,7 +235,7 @@ function(input, output, session) {
       args$node.labels <- !identical(input[[paste0(prefix, "_labels")]], FALSE)
       if (identical(input[[paste0(prefix, "_size")]], "counts")) {
         args$node.counts <- bquote({
-          counts <- cell_type_counts(exp[[match(.(id), exp$slide_ids)]])
+          counts <- DIMPLE::cell_type_counts(exp[[match(.(id), exp$slide_ids)]])
           unlist(counts[setdiff(names(counts), "slide_id")])
         })
       }
@@ -274,29 +249,26 @@ function(input, output, session) {
     id <- req(input$slide_ids_to_plot_mask)
     q <- req(filter_MltplxExp(experiment(), id)[[1]]$quantile_dist)
     req(is.list(q))
-    show_code(bquote(plot_quantile_intensity_surface(exp, .(q$mask_type),
-      data.frame(from = .(q$quantiles[[3]]), to = .(q$quantiles[[4]])), .(id))[[1]]))
+    show_code(bquote(DIMPLE::plot_quantile_intensity_surface(exp, mask_type = .(q$mask_type),
+      q_probs = data.frame(from = .(q$quantiles[[3]]), to = .(q$quantiles[[4]])), slide_ids = .(id))[[1]]))
   })
   output$cohort_plot_code <- renderText({
     rows <- cohort_distance_data()
-    helpers <- c(paste("cohort_rows <-", paste(deparse(cohort_rows), collapse = "\n")),
-                 paste("draw_cohort <-", paste(deparse(draw_cohort), collapse = "\n")))
-    show_code(bquote(draw_cohort(exp, cohort_rows(exp, .(attr(rows, "type1")),
-                      .(attr(rows, "type2")), .(attr(rows, "grouping_var"))))), helpers)
+    show_code(bquote(DIMPLE::plot_cohort_distances(exp,
+      first_type = .(attr(rows, "type1")), second_type = .(attr(rows, "type2")),
+      grouping_var = .(attr(rows, "grouping_var")))))
   })
   output$cohort_regression_heatmap_code <- renderText({
     group <- req(input$regression_group_factor)
     covs <- intersect(input$regression_covariates, setdiff(regression_metadata_variables(), group))
-    show_code(bquote({
-      results <- lm_dist(exp, group_factor = .(group), agg_fun = .(as.name(req(input$regression_agg))),
+    fit <- bquote(DIMPLE::lm_dist(exp, group_factor = .(group), agg_fun = .(as.name(req(input$regression_agg))),
                          method = .(req(input$regression_method)),
                          counts_transform = .(if (identical(input$regression_transform, "identity")) quote(identity) else quote(log1p)),
                          covariates = .(if (length(covs)) covs else NULL),
                          adjust_counts = .(identical(input$regression_adjust_counts, "yes")))
-      plot_dist_regression_heatmap(results, p_val_col = "p.adj") +
-        labs(title = .(paste("Pairwise distance association with", group)),
-             subtitle = "Tile color shows the regression coefficient; significance stars use FDR-adjusted p-values.")
-    }))
+    )
+    paste0("results <- ", show_code(fit), "\n",
+           'DIMPLE::plot_dist_regression_heatmap(results, p_val_col = "p.adj")')
   })
 
   output$ppplot <- renderPlot({
@@ -539,7 +511,7 @@ function(input, output, session) {
     grouping_var <- input$cohort_group
     grouping_valid <- !is.null(grouping_var) && nzchar(grouping_var) && grouping_var %in% names(exp$metadata)
 
-    cohort_rows(exp, pair$type1[[1]], pair$type2[[1]], if (grouping_valid) grouping_var)
+    DIMPLE:::cohort_rows(exp, pair$type1[[1]], pair$type2[[1]], if (grouping_valid) grouping_var)
   })
 
   output$cohort_distance_summary <- renderTable({
@@ -578,84 +550,7 @@ function(input, output, session) {
     result
   }, striped = FALSE, bordered = FALSE, spacing = "s", rownames = FALSE)
 
-  cohort_rows <- function(exp, first_type, second_type, grouping_var = NULL) {
-    grouping_valid <- !is.null(grouping_var)
-    data <- DIMPLE::dist_to_df(exp, reduce_symmetric = TRUE) %>%
-      dplyr::mutate(
-        type1 = as.character(type1),
-        type2 = as.character(type2)
-      ) %>%
-      dplyr::filter(
-        type1 == .env$first_type,
-        type2 == .env$second_type,
-        is.finite(dist)
-      )
-
-    if ("patient_id" %in% names(data)) {
-      if (grouping_valid) {
-        data <- data %>%
-          dplyr::filter(!is.na(.data[[grouping_var]])) %>%
-          dplyr::group_by(patient_id, .data[[grouping_var]]) %>%
-          dplyr::summarise(dist = mean(dist, na.rm = TRUE), .groups = "drop")
-      } else {
-        data <- data %>%
-          dplyr::group_by(patient_id) %>%
-          dplyr::summarise(dist = mean(dist, na.rm = TRUE), .groups = "drop")
-      }
-      attr(data, "observation_unit") <- "patients"
-    } else {
-      attr(data, "observation_unit") <- "slides"
-    }
-
-    attr(data, "type1") <- first_type
-    attr(data, "type2") <- second_type
-    attr(data, "grouping_var") <- if (grouping_valid) grouping_var else NULL
-    data
-  }
-
-  draw_cohort <- function(exp, data) {
-    type1 <- attr(data, "type1")
-    type2 <- attr(data, "type2")
-    grouping_var <- attr(data, "grouping_var")
-    observation_unit <- attr(data, "observation_unit")
-
-    if (!nrow(data)) stop("No distance observations are available for this pair.")
-
-    if (!is.null(grouping_var)) {
-      plot_df <- data %>%
-        dplyr::filter(!is.na(.data[[grouping_var]])) %>%
-        dplyr::mutate(.cohort_group = as.factor(.data[[grouping_var]]))
-
-      if (!nrow(plot_df)) stop("No observations are available for this stratification.")
-
-      ggplot(plot_df, aes(x = .cohort_group, y = dist, fill = .cohort_group)) +
-        geom_boxplot(width = 0.58, alpha = 0.82, outlier.shape = NA) +
-        geom_jitter(width = 0.11, alpha = 0.35, size = 1.8, colour = "#294656") +
-        scale_fill_viridis_d(option = "C", end = 0.82) +
-        labs(
-          title = paste(type1, "and", type2, "distance by", grouping_var),
-          subtitle = paste(format(nrow(plot_df), big.mark = ","), observation_unit, "shown"),
-          x = grouping_var,
-          y = paste0("Distance", if (!is.null(exp$dist_metric_name)) paste0(" (", exp$dist_metric_name, ")") else "")
-        ) +
-        guides(fill = "none")
-    } else {
-      plot_df <- data %>%
-        dplyr::mutate(.cohort_group = factor("All observations"))
-
-      ggplot(plot_df, aes(x = .cohort_group, y = dist)) +
-        geom_boxplot(width = 0.34, fill = "#4f889d", colour = "#244b60", alpha = 0.86, outlier.shape = NA) +
-        geom_jitter(width = 0.08, alpha = 0.38, size = 1.9, colour = "#294656") +
-        labs(
-          title = paste("Distance between", type1, "and", type2),
-          subtitle = paste(format(nrow(plot_df), big.mark = ","), observation_unit, "shown"),
-          x = NULL,
-          y = paste0("Distance", if (!is.null(exp$dist_metric_name)) paste0(" (", exp$dist_metric_name, ")") else "")
-        )
-    }
-  }
-
-  cohort_plot <- function() draw_cohort(experiment(), cohort_distance_data())
+  cohort_plot <- function() DIMPLE:::draw_cohort(experiment(), cohort_distance_data())
 
   output$cohort_plot <- renderPlot({
     cohort_plot()
