@@ -16,6 +16,7 @@ new_MltplxDist = function(mltplx_intensity, dist_metric, .dist_metric_name,
   structure(
     list(
       dist = distance_matrix,
+      symmetric = symmetric,
       metric = .dist_metric_name,
       cell_types = colnames(distance_matrix)
     ),

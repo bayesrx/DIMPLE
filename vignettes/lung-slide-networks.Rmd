@@ -1,0 +1,167 @@
+---
+title: "From cell locations to distance networks in the lung cancer example"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{From cell locations to distance networks in the lung cancer example}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7,
+                      fig.height = 4.2, dpi = 100, error = FALSE)
+set.seed(42)
+```
+
+How similar are the spatial distributions of CD4 and CD8 cells on a lung tissue slide? We start with the marked cell locations, inspect their estimated intensities, and read their Jensen–Shannon distance from a network. We then compare that pair across patients using two ways to handle repeated slides.
+
+## Load the lung cancer experiment
+
+The GitHub release contains 761 slides with cell locations, estimated intensity surfaces, pairwise distances and CK-specific quantile distances already computed. The first run downloads about 121 MB. The code reuses the same cache file as the Shiny app and checks its release checksum before reading it.
+
+```{r load-release}
+library(DIMPLE)
+
+filename <- "lung_experiment_10_30_jsd_qdist.RDS"
+url <- paste0("https://github.com/bayesrx/DIMPLE/releases/download/lung-data-v1/",
+              filename)
+cache <- file.path(tools::R_user_dir("DIMPLE", "cache"), "shiny")
+dir.create(cache, recursive = TRUE, showWarnings = FALSE)
+path <- file.path(cache, filename)
+checksum <- "75a4beaac18d0dc0789507b491061d4a270a674e76cf9c34b6eea8f7c72e583b"
+
+if (!file.exists(path)) {
+  local({
+    tmp <- tempfile(tmpdir = cache)
+    on.exit(unlink(tmp))
+    old <- options(timeout = max(600, getOption("timeout")))
+    on.exit(options(old), add = TRUE)
+    stopifnot(utils::download.file(url, tmp, mode = "wb") == 0L)
+    stopifnot(digest::digest(file = tmp, algo = "sha256") == checksum)
+    stopifnot(file.rename(tmp, path))
+  })
+}
+stopifnot(digest::digest(file = path, algo = "sha256") == checksum)
+exp <- readRDS(path)
+```
+
+## Work with slides
+
+`length(exp)` counts slides. Double brackets extract one slide as a `MltplxObject`. Apply functions such as `vapply()` directly to the experiment to visit each slide in order.
+
+```{r slides}
+length(exp)
+slide <- exp[[1]]
+slide$slide_id
+cell_totals <- vapply(exp, function(s) s$mltplx_image$ppp$n, numeric(1))
+head(cell_totals)
+```
+
+Use `filter_MltplxExp()` when a later function needs an experiment containing just the selected slides. Here we split out two batches and recombine them. The batches need matching processing settings and distinct slide IDs.
+
+```{r batches}
+first <- filter_MltplxExp(exp, exp$slide_ids[1:2])
+second <- filter_MltplxExp(exp, exp$slide_ids[3:4])
+batch <- c(first, second)
+batch$slide_ids
+```
+
+## Count cells and inspect the first slide
+
+A slide tibble includes one row with its ID, pairwise distances and cell counts. Pass `include_counts = FALSE` for distances alone with the slide ID. For an experiment-wide tibble, opt in with `include_counts = TRUE`.
+
+```{r counts}
+slide_row <- tibble::as_tibble(slide)
+dplyr::select(slide_row, slide_id, dplyr::starts_with("count_"))
+distances_only <- tibble::as_tibble(slide, include_counts = FALSE)
+batch_rows <- tibble::as_tibble(batch, include_counts = TRUE)
+```
+
+For just the counts, `cell_type_counts(exp)` returns one row per slide with marker names as columns. Find a slide with no CD19 cells. Its count is recorded as zero. Passing the experiment's marker names to the slide summary keeps those columns even for an older slide object that lacks the absent marker in its own list.
+
+```{r zero-count}
+counts <- cell_type_counts(exp)
+i <- which(counts$CD19 == 0)[1]
+markers <- setdiff(names(counts), "slide_id")
+tibble::as_tibble(exp[[i]], types = markers)[c("slide_id", "count_CD19")]
+```
+
+On the first slide, each point represents a cell, colored by its recorded type. The intensity view shows where CD4 and CD8 cells concentrate across the same tissue area.
+
+```{r locations, fig.cap="Observed cell locations on the first lung slide."}
+plot(slide, type = "image")
+```
+
+```{r intensity, fig.cap="Estimated spatial intensities for CD4 and CD8."}
+plot(slide, type = "intensity", types = c("CD4", "CD8"))
+```
+
+## Read a distance network
+
+`update_dist()` defaults to Jensen–Shannon distance. To recompute from the stored intensities, we need only one slide for this example. Inspect the CD4–CD8 entry alongside the edge weight the default network will display.
+
+```{r jsd}
+one_slide <- filter_MltplxExp(exp, slide$slide_id)
+updated <- update_dist(one_slide)
+pairs <- dist_to_df(updated, reduce_symmetric = TRUE)
+pairs |>
+  dplyr::filter(type1 %in% c("CD4", "CD8"), type2 %in% c("CD4", "CD8"),
+                type1 != type2) |>
+  dplyr::transmute(type1, type2, distance = dist, edge_weight = 1 - dist)
+```
+
+On this slide, the CD4–CD8 distance of 0.337 gives an edge weight of 0.663. In network mode a thicker edge indicates more similar spatial intensity distributions. Node size defaults to weighted eigenvector centrality. Color groups labels by marker family, so CD4, CD8 and CD19 share a color while their labels identify individual cell types.
+
+```{r distance-network, fig.cap="Whole-slide similarities among cell-type intensity surfaces."}
+plot_dist_matrix(slide, mode = "network")
+```
+
+For direct control, convert the stored distance matrix to an igraph object and pass it to `network_diagram()`. Here the network uses a circular layout and node sizes based on `log1p` of whole-slide counts. With `invert_dist = FALSE`, edge weights would use the original distances. The optional `net_threshold` filters on the absolute original distance before conversion to similarity.
+
+```{r count-network, fig.cap="The same slide with nodes sized by cell abundance."}
+g <- as_graph(slide$mltplx_dist, diag = FALSE)
+cell_pattern(c("CD4", "CD8", "CD19", "CK"))
+slide_counts <- cell_type_counts(slide)
+node_counts <- unlist(slide_counts[setdiff(names(slide_counts), "slide_id")])
+network_diagram(g, layout = "circle", node.counts = node_counts,
+                edge.color = "grey40", node.labels = TRUE)
+```
+
+## Compare the networks within CK intensity regions
+
+The whole-slide network gives one CD4–CD8 edge. The three-way view asks how that pair's similarity changes across regions defined by a third marker. This slide stores two CK intensity percentile ranges. The plotting call reads those ranges from the slide and draws a separate network for each on a common layout.
+
+```{r quantile-network, fig.cap="Cell-type similarities within the lower and upper halves of CK intensity."}
+slide$quantile_dist$mask_type
+slide$quantile_dist$quantiles[c("p1", "p2")]
+plot_qdist_matrix(exp, slide_ids = slide$slide_id, mode = "network")[[1]]
+```
+
+The Shiny app exposes this call under **Three-way interactions**. Select the slide and network mode, then open **Show R code** below the figure. The displayed call includes your selected options. The final `[[1]]` extracts the selected slide's plot, including both panels.
+
+## Compare whole-slide distances across patients
+
+The release stores a two-level patient variable called `gender`. Use it here to illustrate the model interface. `method = "lm"` summarizes the slides within each patient using the median by default, then fits one linear model per cell-type pair. The default count adjustment applies `log1p` to each marker's aggregated count. To use untransformed counts, supply `counts_transform = identity`.
+
+```{r patient-model}
+patient_fit <- lm_dist(exp, group_factor = "gender", method = "lm")
+cd4_cd8 <- function(fit) {
+  fit |>
+    dplyr::filter(type1 %in% c("CD4", "CD8"), type2 %in% c("CD4", "CD8"),
+                  type1 != type2) |>
+    dplyr::select(type1, type2, term, estimate, std.error, p.value, p.adj)
+}
+cd4_cd8(patient_fit)
+```
+
+To retain individual slides, use `method = "lmer"` with the optional **lmerTest** package installed. This fits a patient random intercept and transforms the slide-level counts. The estimate is the fitted group difference for this pair after count adjustment. The adjusted p-value accounts for the full set of pairwise tests in that fit.
+
+```{r slide-model}
+if (requireNamespace("lmerTest", quietly = TRUE)) {
+  slide_fit <- lm_dist(exp, group_factor = "gender", method = "lmer",
+                       counts_transform = log1p)
+  cd4_cd8(slide_fit)
+}
+```
+
+For CD4–CD8, the estimated male-minus-female difference is about 0.002 distance units in the patient-level model and −0.008 in the slide-level model. Both are small relative to their standard errors. The two fits use the same slides and markers but handle within-patient variation differently.

@@ -5,12 +5,14 @@
 #' @param mode String indicating plot type, either "heatmap" or "network"
 #' @param net_threshold When mode is "network", edges below this absolute value are
 #' excluded from the plot
+#' @param invert_dist Use one minus distance for network edge weights.
+#' @param ... Additional arguments to the single-slide plotting method.
 #' @return list of ggplot2 objects
 #' @importFrom magrittr `%>%`
 #' @import ggplot2
 #' @export
 plot_dist_matrix.MltplxExperiment <- function(mltplx_experiment, slide_ids, mode = "heatmap",
-                                       net_threshold = 0, invert_dist = TRUE) {
+                                       net_threshold = 0, invert_dist = TRUE, ...) {
     experiment_ids = map_chr(mltplx_experiment$mltplx_objects, ~ .x$slide_id)
     if(!any(slide_ids %in% experiment_ids))
       stop("no slide ids passed as argument are present in `MlptlxExperiment` object")
@@ -18,7 +20,7 @@ plot_dist_matrix.MltplxExperiment <- function(mltplx_experiment, slide_ids, mode
     filtered_exp <- filter_mltplx_objects(mltplx_experiment,slide_ids)
     lapply(filtered_exp,\(mltplx_object) {
       plot_dist_matrix(mltplx_object, mode = mode, net_threshold = net_threshold,
-                invert_dist = invert_dist)
+                invert_dist = invert_dist, ...)
     })
 }
 

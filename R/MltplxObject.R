@@ -147,13 +147,17 @@ print.MltplxObject = function(mltplx_object, ...){
 #' Plots distance matrix of `MltplxObject`, if one has been generated.
 #' @param mltplx_object Object of class `MltplxObject`
 #' @param mode String indicating plot type, either "heatmap" or "network"
-#' @return NULL
+#' @param net_threshold Minimum absolute distance to retain in the network.
+#' @param invert_dist Use one minus distance for network edge weights.
+#' @param symmetric Use the upper triangle for symmetric matrices.
+#' @param ... Additional arguments to network_diagram().
+#' @return A ggplot object, invisibly.
 #' @importFrom magrittr `%>%`
 #' @import ggplot2
 #' @export
 plot_dist_matrix.MltplxObject <- function(mltplx_object, mode = "heatmap",
                                    net_threshold = 0, invert_dist = TRUE,
-                                   symmetric=TRUE) {
+                                   symmetric=TRUE, ...) {
   if(is.null(mltplx_object$mltplx_dist))
     stop("no distance matrix has been generated for this `MltplxObject`; see `update_object_dist` function")
   if(mode == "heatmap") {
@@ -176,38 +180,10 @@ plot_dist_matrix.MltplxObject <- function(mltplx_object, mode = "heatmap",
 
     print(p)
   } else if(mode == "network") {
-    g <- igraph::graph_from_adjacency_matrix(mltplx_object$mltplx_dist$dist,weighted=TRUE)
-    p <- g %>%
-      ggnetwork::ggnetwork(.,layout = igraph::layout_in_circle(.)) %>%
-      dplyr::mutate(sgn = factor(ifelse(sign(weight) < 0,"Negative","Positive"))) %>%
-      dplyr::filter(abs(weight) >= net_threshold) %>%
-      (\(d){
-        if(invert_dist){
-          d = d %>%
-            mutate(
-              weight = map_dbl(weight, \(w){
-                if(w == 0) return(w)
-                else if(w > 0) return(max(abs(weight)) - w)
-                else return(-max(abs(weight)) - w)
-              })
-            )
-        }
-        d
-      }) %>%
-      ggplot2::ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
-      ggnetwork::geom_edges(aes(color=sgn,linewidth=abs(weight))) +
-      ggnetwork::geom_nodes(color="#E58601",size=10) +
-      ggnetwork::geom_nodetext(aes( label = name),
-                               fontface = "bold",color="#D3DDDC") +
-      theme(legend.position = "none") +
-      theme_minimal() +
-      theme(axis.text = element_blank(),
-            axis.title = element_blank(),
-            panel.background = element_rect(fill = "#24281A"),
-            panel.grid = element_blank()) +
-      guides(linewidth="none",color="none") +
-      ggplot2::scale_color_manual(values=c("Positive"="#46ACC8","Negative"="#B40F20"))
-    suppressWarnings(print(p))
+    g <- as_graph(mltplx_object$mltplx_dist, invert_dist = invert_dist,
+                  net_threshold = net_threshold,
+                  symmetric = if (missing(symmetric)) NULL else symmetric, diag = FALSE)
+    print(network_diagram(g, ...) + ggplot2::ggtitle(paste("Slide", mltplx_object$slide_id)))
   } else {
     stop("Mode must be either heatmap or network")
   }
@@ -218,13 +194,18 @@ plot_dist_matrix.MltplxObject <- function(mltplx_object, mode = "heatmap",
 #' @param mode String indicating plot type, either "heatmap" or "network"
 #' @param net_threshold When mode is "network", edges below this absolute value are
 #' excluded from the plot
+#' @param invert_dist Use one minus distance for network edge weights.
+#' @param node.counts Optional named vector of whole-slide counts for node sizing.
+#' @param node.labels Draw repelled cell type labels.
 #' @return ggplot2 object
 #' @importFrom magrittr `%>%`
 #' @import ggplot2
 #' @export
 plot_qdist_matrix.MltplxObject <- function(mltplx_object, mode = "heatmap",
-                                           net_threshold = 0) {
-  stopifnot("Quantile distances must exist"=!is.null(mltplx_object$quantile_dist))
+                                           net_threshold = 0, invert_dist = TRUE,
+                                           node.counts = NULL, node.labels = TRUE) {
+  stopifnot("Quantile distances must exist" = is.list(mltplx_object$quantile_dist) &&
+              !is.null(mltplx_object$quantile_dist$quantile_dist_array))
   if(mode == "heatmap") {
 
     df <- qdist_to_df(mltplx_object) %>%
@@ -247,37 +228,9 @@ plot_qdist_matrix.MltplxObject <- function(mltplx_object, mode = "heatmap",
 
     p
   } else if(mode == "network") {
-      arr <- mltplx_object$quantile_dist$quantile_dist_array
-      intervals <- qdist_to_df(mltplx_object) %>%
-        distinct(interval) %>%
-        pull(interval)
-      gf <- purrr::map_df(1:dim(arr)[3],\(i) {
-        g <- igraph::graph_from_adjacency_matrix(arr[,,i],weighted=TRUE)
-        d <- ggnetwork::ggnetwork(g,layout = igraph::layout_in_circle(g))
-        d$interval <- intervals[i]
-        d
-      })
-      p <- gf %>%
-        dplyr::mutate(sgn = factor(ifelse(sign(weight) < 0,"Negative","Positive"))) %>%
-        dplyr::filter(abs(weight) >= net_threshold) %>%
-        ggplot2::ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
-        ggnetwork::geom_edges(aes(color=sgn,linewidth=abs(weight))) +
-        ggnetwork::geom_nodes(color="#E58601",size=10) +
-        ggnetwork::geom_nodetext_repel(aes( label = name),
-                                       fontface = "bold",color="#D3DDDC") +
-        theme(legend.position = "none") +
-        theme_minimal() +
-        theme(axis.text = element_blank(),
-              axis.title = element_blank(),
-              panel.background = element_rect(fill = "#24281A"),
-              panel.grid = element_blank()) +
-        guides(linewidth="none",color="none") +
-        ggplot2::scale_color_manual(values=c("Positive"="#46ACC8","Negative"="#B40F20")) +
-        ggtitle(paste0("Distance matrix by quantile of cell type ",
-                       mltplx_object$quantile_dist$mask_type),
-                subtitle = paste0("slide id: ", mltplx_object$slide_id)) +
-        facet_wrap(interval~.)
-      p
+    quantile_network(mltplx_object$quantile_dist, net_threshold, invert_dist, node.counts, node.labels) +
+      ggplot2::labs(title = paste("Distance matrix by quantile of cell type", mltplx_object$quantile_dist$mask_type),
+                    subtitle = paste("Slide", mltplx_object$slide_id))
   } else {
     stop("Mode must be either heatmap or network")
   }
@@ -446,9 +399,22 @@ qdist_to_df.MltplxObject <- function(mltplx_object,reduce_symmetric = TRUE) {
   }
 }
 
+#' Plot a slide or one of its derived measurements
+#' @param mltplx_object A MltplxObject.
+#' @param type One of image, intensity, dist or qdist.
+#' @param ... Arguments passed to the selected plotting method.
+#' @return A ggplot.
 #' @export
-plot.MltplxObject = function(mltplx_object, ...){
-  plot(mltplx_object$mltplx_image, id = mltplx_object$slide_id)
+plot.MltplxObject = function(mltplx_object, ..., type = c("image", "intensity", "dist", "qdist")){
+  switch(match.arg(type),
+    image = plot(mltplx_object$mltplx_image, ..., id = mltplx_object$slide_id),
+    intensity = {
+      if (is.null(mltplx_object$mltplx_intensity)) stop("Compute intensities with update_intensity() first.")
+      plot(mltplx_object$mltplx_intensity, ...)
+    },
+    dist = plot_dist_matrix(mltplx_object, ...),
+    qdist = plot_qdist_matrix(mltplx_object, ...)
+  )
 }
 
 #' Update the quantile distance matrices generated for a specific `MltplxObject`
@@ -500,9 +466,28 @@ update_qdist.MltplxObject <- function(mltplx_object,
 #' @return dataframe of cell type counts in boject
 #' @export
 cell_type_counts.MltplxObject <- function(mltplx_object) {
-  mltplx_object$mltplx_image$ppp$marks %>%
-    table() %>%
-    as.data.frame() %>%
-    tidyr::pivot_wider(names_from = ".",values_from = "Freq") %>%
-    dplyr::mutate(slide_id = mltplx_object$slide_id)
+  types <- union(mltplx_object$mltplx_image$cell_types, mltplx_object$count_types)
+  marks <- factor(mltplx_object$mltplx_image$ppp$marks, levels = types)
+  counts <- tibble::as_tibble_row(as.list(table(marks)))
+  dplyr::mutate(counts, slide_id = mltplx_object$slide_id)
+}
+
+#' Summarize a slide as one row
+#' @param x A MltplxObject.
+#' @param ... Reserved.
+#' @param include_counts Include count columns named count_<cell type>.
+#' @param types Cell types to count, including any absent from this slide.
+#' @return One row with the slide ID, available pairwise distances and optional counts.
+#' @export
+as_tibble.MltplxObject <- function(x, ..., include_counts = TRUE, types = union(x$mltplx_image$cell_types, x$count_types)) {
+  row <- tibble::tibble(slide_id = x$slide_id)
+  if (!is.null(x$mltplx_dist)) {
+    pairs <- dist_to_df(x, reduce_symmetric = TRUE)
+    if (nrow(pairs)) row[paste(pairs$type1, pairs$type2, sep = "~")] <- as.list(pairs$dist)
+  }
+  if (include_counts && length(types)) {
+    counts <- table(factor(x$mltplx_image$ppp$marks, levels = types))
+    row[paste0("count_", types)] <- as.list(as.integer(counts))
+  }
+  row
 }

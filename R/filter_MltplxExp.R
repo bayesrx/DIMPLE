@@ -11,6 +11,7 @@ filter_MltplxExp = function(mltplx_experiment, id_list){
   filtered_exp = mltplx_experiment
   filtered_exp$mltplx_objects = purrr::keep(filtered_exp$mltplx_objects,
                                             ~ .x$slide_id %in% id_list)
+  filtered_exp$slide_ids <- mltplx_experiment$slide_ids[mltplx_experiment$slide_ids %in% id_list]
   if(!is.null(filtered_exp$metadata)){
     filtered_exp$metadata = filtered_exp$metadata %>%
       dplyr::filter(slide_id %in% id_list)

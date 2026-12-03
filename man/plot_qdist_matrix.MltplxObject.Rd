@@ -4,7 +4,14 @@
 \alias{plot_qdist_matrix.MltplxObject}
 \title{Plots quantile distance matrices for selected slides in a \code{MltplxExperiment} object}
 \usage{
-\method{plot_qdist_matrix}{MltplxObject}(mltplx_object, mode = "heatmap", net_threshold = 0)
+\method{plot_qdist_matrix}{MltplxObject}(
+  mltplx_object,
+  mode = "heatmap",
+  net_threshold = 0,
+  invert_dist = TRUE,
+  node.counts = NULL,
+  node.labels = TRUE
+)
 }
 \arguments{
 \item{mltplx_object}{\code{MltplxObject} objects}
@@ -13,6 +20,12 @@
 
 \item{net_threshold}{When mode is "network", edges below this absolute value are
 excluded from the plot}
+
+\item{invert_dist}{Use one minus distance for network edge weights.}
+
+\item{node.counts}{Optional named vector of whole-slide counts for node sizing.}
+
+\item{node.labels}{Draw repelled cell type labels.}
 }
 \value{
 ggplot2 object

@@ -78,21 +78,30 @@ as_tibble.MltplxImage = function(im){
 
 #' @export
 plot.MltplxImage = function(im, ...){
-  additional_args = list(...)
-  if(!is.null(additional_args$id))
-    title = paste0("Slide ", additional_args$id)
-  else
-    title = "Unnamed Slide"
-
-  as_tibble(im) %>%
-    ggplot() +
-    geom_point(aes(x = x, y = y, color = `Cell Type`, shape=`Cell Type`),size=2) +
-    scale_shape_manual(values=1:length(unique(im$cell_types)),drop=FALSE) +
-    scale_color_manual( values=rep_len(cbfp, length(unique(im$cell_types))+1),drop=FALSE) +
-    xlim(im$ppp$window$xrange) +
-    ylim(im$ppp$window$yrange) +
-    theme_bw() +
-    ggtitle(title)-> p
-  print(p)
+  print(slide_plot(im, ...))
 }
 
+slide_colours <- function(palette, n) {
+  if (n <= length(palette)) return(palette[seq_len(n)])
+  grDevices::colorRampPalette(palette)(n)
+}
+
+slide_plot <- function(im, id = NULL, types = im$cell_types, background = NULL, ...) {
+  safe <- c("#88CCEE", "#CC6677", "#DDCC77", "#117733", "#332288", "#AA4499",
+            "#44AA99", "#999933", "#882255", "#661100", "#6699CC", "#888888")
+  ggplot(as_tibble(im), aes(x, y, colour = `Cell Type`)) +
+    background +
+    geom_point(size = 0.4) +
+    scale_colour_manual(values = slide_colours(safe, length(types)), limits = types,
+                        drop = FALSE, name = NULL) +
+    coord_fixed(xlim = im$ppp$window$xrange, ylim = im$ppp$window$yrange) +
+    labs(title = if (is.null(id)) "Unnamed Slide" else paste("Slide", id),
+         x = "x", y = "y", colour = "Cell Type") +
+    guides(colour = guide_legend(override.aes = list(size = 4))) +
+    theme_bw(base_family = "serif") +
+    theme(text = element_text(colour = "#22211d"), panel.grid = element_blank(),
+          strip.background = element_blank(), axis.title = element_blank(),
+          axis.text = element_blank(), axis.ticks = element_blank(),
+          plot.title = element_text(face = "bold", size = 8.5),
+          legend.text = element_text(size = 7.5), legend.position = "bottom")
+}

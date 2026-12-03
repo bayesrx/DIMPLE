@@ -23,10 +23,22 @@ plot_card <- function(title, subtitle, plot_id, download_id, height = "430px") {
     title,
     subtitle,
     plotOutput(plot_id, height = height),
+    tags$details(tags$summary("Show R code"), verbatimTextOutput(paste0(plot_id, "_code"))),
     div(
       class = "plot-actions",
       downloadButton(download_id, "Download PDF", class = "btn btn-default btn-sm")
     )
+  )
+}
+
+network_controls <- function(mode_id) {
+  conditionalPanel(paste0("input.", mode_id, " == 'network'"),
+    selectInput(paste0(mode_id, "_size"), "Node size",
+                choices = c("Eigenvector centrality" = "centrality", "Slide cell counts (log1p)" = "counts")),
+    selectInput(paste0(mode_id, "_weight"), "Edge weight",
+                choices = c("1 minus distance" = "similarity", "Raw matrix value" = "raw")),
+    numericInput(paste0(mode_id, "_threshold"), "Minimum absolute matrix value", 0, min = 0),
+    checkboxInput(paste0(mode_id, "_labels"), "Show cell-type labels", TRUE)
   )
 }
 
@@ -359,7 +371,7 @@ fluidPage(
           width = 4,
           app_card(
               "Load an experiment",
-              "Upload a DIMPLE MltplxExperiment or start with the public lung cancer example.",
+              "Upload one experiment, combine compatible experiments with unique slide IDs, or load the lung cancer example.",
               h4("What is a MltplxExperiment?"),
               p(
                   "A MltplxExperiment is the core data object in the DIMPLE R package for organizing and analyzing multiplex imaging data across slides, including cell locations and types, spatial intensity and distance summaries, and associated patient or slide metadata. It uses the RDS binary format of R, and and can be loaded with readRDS('path/to/object.RDS').",
@@ -367,15 +379,16 @@ fluidPage(
               ),
               fileInput(
                   "file1",
-                  "MltplxExperiment (.RDS)",
+                  "Experiment file(s) (.RDS)",
+                  multiple = TRUE,
                   accept = c(".RDS", ".rds")
               ),
               div(class = "upload-or", "or"),
-              actionButton(
+              shinyjs::disabled(actionButton(
                   "exampledata",
                   "Use lung cancer example",
                   class = "btn-primary btn-block"
-              ),
+              )),
               p(
                   "The example dataset is downloaded once from the DIMPLE GitHub release and cached locally.",
                   class = "helper-text"
@@ -397,7 +410,8 @@ fluidPage(
               "Distance matrix view",
               choices = c("Heatmap" = "heatmap", "Network" = "network"),
               selected = "heatmap"
-            )
+            ),
+            network_controls("dm_plot_mode")
           )
         ),
         column(
@@ -611,7 +625,10 @@ fluidPage(
                                 choices = character(0),
                                 multiple = TRUE
                             ),
-                            selectInput(
+                            selectInput("regression_method", "Model",
+                                        choices = c("Patient-level linear model" = "lm",
+                                                    "Patient random intercept" = "lmer")),
+                            conditionalPanel("input.regression_method == 'lm'", selectInput(
                                 "regression_agg",
                                 "Patient-level aggregation",
                                 choices = c(
@@ -621,21 +638,25 @@ fluidPage(
                                     "Minimum" = "min"
                                 ),
                                 selected = "median"
-                            ),
+                            )),
                             selectInput(
                                 "regression_adjust_counts",
                                 "Adjust for cell-type counts",
                                 choices = c("Yes" = "yes", "No" = "no"),
                                 selected = "yes"
                             ),
+                            conditionalPanel("input.regression_adjust_counts == 'yes'",
+                                selectInput("regression_transform", "Count transformation",
+                                            choices = c("log1p(count)" = "log1p", "Raw count" = "identity"))),
                             p(
-                                "For patients represented by multiple slides, the selected aggregation function combines slide-level distances before each pairwise linear model is fit. P-values shown in the heatmap are FDR adjusted.",
+                                "The linear model aggregates distances and counts by patient. The random-intercept model uses individual slides. The heatmap shows FDR-adjusted p-values.",
                                 class = "helper-text"
                             )
                         ),
                         column(
                             width = 8,
                             plotOutput("cohort_regression_heatmap", height = "520px"),
+                            tags$details(tags$summary("Show R code"), verbatimTextOutput("cohort_regression_heatmap_code")),
                             div(
                                 class = "plot-actions",
                                 downloadButton(
@@ -670,6 +691,7 @@ fluidPage(
               choices = c("Heatmap" = "heatmap", "Network" = "network"),
               selected = "heatmap"
             ),
+            network_controls("dm_plot_mode_qdist"),
             uiOutput("quantile_notice")
           )
         ),

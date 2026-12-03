@@ -9,13 +9,25 @@
   mode = "heatmap",
   net_threshold = 0,
   invert_dist = TRUE,
-  symmetric = TRUE
+  symmetric = TRUE,
+  ...
 )
 }
 \arguments{
 \item{mltplx_object}{Object of class \code{MltplxObject}}
 
 \item{mode}{String indicating plot type, either "heatmap" or "network"}
+
+\item{net_threshold}{Minimum absolute distance to retain in the network.}
+
+\item{invert_dist}{Use one minus distance for network edge weights.}
+
+\item{symmetric}{Use the upper triangle for symmetric matrices.}
+
+\item{...}{Additional arguments to network_diagram().}
+}
+\value{
+A ggplot object, invisibly.
 }
 \description{
 Plots distance matrix of \code{MltplxObject}, if one has been generated.
