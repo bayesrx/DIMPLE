@@ -5,6 +5,7 @@
 #' dimensions.
 #' @param square_side_length a double indicating the side length of each matrix
 #' entry. Defaults to 1, i.e. each matrix entry is a 1 by 1 unit square.
+#' @param marks Optional cell-type labels for the intensity matrices.
 #' @export
 SimulateGrid = function(intensity_list, marks = NULL, square_side_length = 1){
   # Because spatstat indexes from bottom left corner and matrices index from

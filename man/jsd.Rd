@@ -13,6 +13,10 @@ jsd(v1, v2, base = 2, normalize = TRUE)
 \item{v1}{First vector of values}
 
 \item{v2}{Second vector of values}
+
+\item{base}{Base of the logarithm used in the divergence.}
+
+\item{normalize}{Logical; normalize the input vectors to sum to one.}
 }
 \value{
 JSD as double

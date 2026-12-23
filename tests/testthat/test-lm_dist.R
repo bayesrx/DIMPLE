@@ -1,5 +1,5 @@
-exp <- build_mltplx_exp(200,seed=2025)
-exp <- add_mltplx_metadata(exp,n_patients=2)
+exp <- build_mltplx_exp(1200,seed=2025,n_slides=24)
+exp <- add_mltplx_metadata(exp,n_patients=12)
 exp <- update_intensity(exp,ps=2,bw=3)
 exp <- update_dist(exp,cor)
 
@@ -9,30 +9,31 @@ test_that("Correct aggregation", {
   tb <- tibble(y=y,slide_id=exp$slide_ids) %>%
     left_join(exp$metadata,by="slide_id")
 
-  # The grouped lm coefficient should just be equal to the difference in the
-  # aggregate function applied to the two groups
-  expected_val_max <- (tb %>% filter(group == "G2") %>% pull(y) %>% max()) -
-        (tb %>% filter(group == "G1") %>% pull(y) %>% max())
-
-  # Same with min
-  expected_val_min <- (tb %>% filter(group == "G2") %>% pull(y) %>% min()) -
-    (tb %>% filter(group == "G1") %>% pull(y) %>% min())
-
-  # Same with median (which is just the mean with 2 observations)
-  expected_val_median <- (tb %>% filter(group == "G2") %>% pull(y) %>% median()) -
-    (tb %>% filter(group == "G1") %>% pull(y) %>% median())
-
-  # Still doing both for good measure
-  expected_val_mean <- (tb %>% filter(group == "G2") %>% pull(y) %>% mean()) -
-    (tb %>% filter(group == "G1") %>% pull(y) %>% mean())
+  # Without count adjustment, the group coefficient is the difference
+  # between group means after aggregating each patient's slides.
+  expected_difference <- function(agg_fun) {
+    patient_data <- tb %>%
+      group_by(patient_id, group) %>%
+      summarise(y = agg_fun(y), .groups = "drop")
+    mean(patient_data$y[patient_data$group == "G2"]) -
+      mean(patient_data$y[patient_data$group == "G1"])
+  }
+  expected_val_max <- expected_difference(max)
+  expected_val_min <- expected_difference(min)
+  expected_val_median <- expected_difference(median)
+  expected_val_mean <- expected_difference(mean)
 
   # Now with lm_dist function
-  lm_dist_max <- lm_dist(exp, "group", agg_fun = max)
-  lm_dist_min <- lm_dist(exp, "group", agg_fun = min)
-  lm_dist_median <- lm_dist(exp, "group", agg_fun = median)
-  lm_dist_mean <- lm_dist(exp, "group", agg_fun = mean)
+  lm_dist_max <- lm_dist(exp, "group", agg_fun = max, adjust_counts = FALSE)
+  lm_dist_min <- lm_dist(exp, "group", agg_fun = min, adjust_counts = FALSE)
+  lm_dist_median <- lm_dist(exp, "group", agg_fun = median, adjust_counts = FALSE)
+  lm_dist_mean <- lm_dist(exp, "group", agg_fun = mean, adjust_counts = FALSE)
 
-  # Results might not be exactly the same, but should be up to ~ 8 decimal places
+  # Require estimates for every pair before checking numerical agreement.
+  expect_equal(vapply(list(lm_dist_max, lm_dist_min, lm_dist_median, lm_dist_mean),
+                      nrow, integer(1)), rep(3L, 4))
+
+  # Results should agree up to ~ 8 decimal places.
   expect_true(abs(lm_dist_max$estimate[1] - expected_val_max) < 0.00000001)
   expect_true(abs(lm_dist_min$estimate[1] - expected_val_min) < 0.00000001)
   expect_true(abs(lm_dist_median$estimate[1] - expected_val_median) < 0.00000001)
@@ -51,7 +52,8 @@ test_that("lm_qdist works ", {
     slide_id = paste("Slide", 1:10),
     patient_id = paste("Patient", 1:10),
     stage = sample(1:4, 10, replace = TRUE),
-    age = sample(65:90, 10, replace = TRUE)
+    age = sample(65:90, 10, replace = TRUE),
+    group = rep(c("G1", "G2"), each = 5)
   )
 
   experiment = new_MltplxExperiment(x = cell_x_values,
@@ -98,21 +100,36 @@ test_that("lm_qdist works ", {
            covariates = c("stage", "age")),
            "Interval must be in q_probs")
 
-  fit_1 = lm_qdist(experiment,
-           "patient_id",
-           interval = "50-60",
-           covariates = c("stage", "age"))
+  fit_1 <- lm_qdist(experiment,
+                    "group",
+                    interval = "50-60",
+                    covariates = c("stage", "age"))
 
-  # Estimates should be within 10e-8 of these values
-  expect_true(max(abs(
-    fit_1$estimate -
-    c(-0.150573057,-0.085182589, 0.080804164, -0.256966637, 0.211690662,
-      -0.249485109, -0.005401865, -0.377109228, 0.171203253, 0.001450565,
-      0.004014972, 0.066007833, 0.001842510,  0.042187923,  0.021988589,
-      -0.012300392,  0.084000367, -0.028324991, -0.106211102, -0.139636771,
-      -0.122962843, -0.185411754,  0.004029413, -0.023831932, -0.112353523,
-      -0.002150220, -0.003002364)
-  )) < 0.00000001)
+  expect_equal(nrow(fit_1), 3L)
+  expect_true(all(is.finite(fit_1$estimate)))
+  expect_true(all(is.finite(fit_1$p.value)))
+
+  # Compare against independently fitted models for the selected interval,
+  # including log-transformed cell counts and patient-clustered inference.
+  reference_data <- qdist_to_df(experiment, reduce_symmetric = TRUE) %>%
+    filter(interval == "50-60") %>%
+    left_join(cell_type_counts(experiment), by = "slide_id")
+  for (i in seq_len(nrow(fit_1))) {
+    pair_data <- reference_data %>%
+      filter(type1 == fit_1$type1[i], type2 == fit_1$type2[i])
+    pair_data$count1 <- log1p(pair_data[[as.character(fit_1$type1[i])]])
+    pair_data$count2 <- log1p(pair_data[[as.character(fit_1$type2[i])]])
+    reference_fit <- lm(qdist ~ group + stage + age + count1 + count2,
+                        data = pair_data)
+    reference_vcov <- sandwich::vcovCL(reference_fit,
+                                      cluster = pair_data$patient_id,
+                                      type = "HC1")
+    reference <- lmtest::coeftest(reference_fit, vcov = reference_vcov)
+    expect_equal(fit_1$estimate[i], unname(reference["groupG2", "Estimate"]))
+    expect_equal(fit_1$std.error[i], unname(reference["groupG2", "Std. Error"]))
+    expect_equal(fit_1$p.value[i], unname(reference["groupG2", "Pr(>|t|)"]))
+  }
+  expect_equal(fit_1$p.adj, p.adjust(fit_1$p.value, method = "fdr"))
 
 })
 

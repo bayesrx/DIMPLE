@@ -28,7 +28,8 @@ new_MltplxIntensity = function(mltplx_image, ps, bw){
 }
 
 #' @export
-print.MltplxIntensity = function(mltplx_intensity){
+print.MltplxIntensity = function(x, ...) {
+  mltplx_intensity <- x
   cell_type_str = paste0(mltplx_intensity$cell_types, collapse = ", ")
   cat("MltplxIntensity object with", length(mltplx_intensity$cell_types),
       "cell types\n")
@@ -40,7 +41,8 @@ print.MltplxIntensity = function(mltplx_intensity){
 }
 
 #' @export
-plot.MltplxIntensity = function(mltplx_intensity, ...){
+plot.MltplxIntensity = function(x, ...) {
+  mltplx_intensity <- x
   args = list(...)
   if(is.null(args$types)){
     types = mltplx_intensity$cell_types

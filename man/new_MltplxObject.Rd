@@ -54,6 +54,8 @@ is created.}
 matrix is passed. However, if you'd like to name the distance function
 you use something specific, you can pass this name as a string using}
 
+\item{symmetric}{Logical; whether the distance metric is symmetric.}
+
 \item{window}{Optional; object of class \code{owin} from spatstat.geom
 representing window of point process}
 }

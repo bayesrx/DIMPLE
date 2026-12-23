@@ -5,16 +5,17 @@
 \title{Plots quantile distance matrices for selected slides in a \code{MltplxExperiment} object}
 \usage{
 \method{plot_qdist_matrix}{MltplxObject}(
-  mltplx_object,
+  x,
   mode = "heatmap",
   net_threshold = 0,
   invert_dist = TRUE,
   node.counts = NULL,
-  node.labels = TRUE
+  node.labels = TRUE,
+  ...
 )
 }
 \arguments{
-\item{mltplx_object}{\code{MltplxObject} objects}
+\item{x}{\code{MltplxObject} objects}
 
 \item{mode}{String indicating plot type, either "heatmap" or "network"}
 
@@ -26,6 +27,8 @@ excluded from the plot}
 \item{node.counts}{Optional named vector of whole-slide counts for node sizing.}
 
 \item{node.labels}{Draw repelled cell type labels.}
+
+\item{...}{Additional arguments reserved for methods.}
 }
 \value{
 ggplot2 object

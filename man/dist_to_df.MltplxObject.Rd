@@ -4,12 +4,14 @@
 \alias{dist_to_df.MltplxObject}
 \title{Convert distance matrix to dataframe}
 \usage{
-\method{dist_to_df}{MltplxObject}(mltplx_object, reduce_symmetric = FALSE)
+\method{dist_to_df}{MltplxObject}(x, reduce_symmetric = FALSE, ...)
 }
 \arguments{
-\item{mltplx_object}{object of type \code{MltplxObject}}
+\item{x}{object of type \code{MltplxObject}}
 
 \item{reduce_symmetric}{logical, whether to remove equivalent rows}
+
+\item{...}{Additional arguments reserved for methods.}
 }
 \value{
 tibble with dist information

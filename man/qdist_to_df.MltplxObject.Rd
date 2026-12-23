@@ -4,12 +4,14 @@
 \alias{qdist_to_df.MltplxObject}
 \title{Quantile distance matrix to dataframe}
 \usage{
-\method{qdist_to_df}{MltplxObject}(mltplx_object, reduce_symmetric = TRUE)
+\method{qdist_to_df}{MltplxObject}(x, reduce_symmetric = TRUE, ...)
 }
 \arguments{
-\item{mltplx_object}{object of type \code{MltplxObject}}
+\item{x}{object of type \code{MltplxObject}}
 
 \item{reduce_symmetric}{logical, whether to remove equivalent rows}
+
+\item{...}{Additional arguments reserved for methods.}
 }
 \value{
 tibble with dist information

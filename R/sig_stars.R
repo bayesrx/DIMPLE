@@ -1,4 +1,7 @@
 #' ggplot helper to color heatmap tiles by whether or not they are significant according to an adjusted p-value
+#' @param alpha Significance threshold.
+#' @param p_values Name of the column containing p-values.
+#' @param color Text color for significance stars.
 sig_stars <- function(alpha=0.05,p_values="p.adj",color="white") {
   list(
       geom_point(aes(shape=ifelse(!!sym(p_values) < alpha, "dot", "no_dot"),

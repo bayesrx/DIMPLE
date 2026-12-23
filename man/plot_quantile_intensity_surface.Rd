@@ -23,6 +23,9 @@ that these ranges \emph{can} overlap.}
 
 \item{slide_ids}{Vector of slide ids for which you would like to plot}
 }
+\value{
+list of ggplot plots, one for each slide in \code{slide_ids}
+}
 \description{
 Plots quantile of intensities for selected mask cell type and ppp for selected slides of
 \code{MltplxExperiment} object.

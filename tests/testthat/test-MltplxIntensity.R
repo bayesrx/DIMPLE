@@ -55,5 +55,6 @@ test_that("`MltplxIntensity` constructor works", {
   expect_equal(plot_1$labels$title, "Cell intensities")
   expect_equal(plot_1$labels$x, "")
   expect_equal(plot_1$labels$y, "")
-  expect_equal(plot_1$labels$fill, "intensity")
+  # Check the fill mapping; inferred labels need not be stored on the plot.
+  expect_equal(all.vars(plot_1$mapping$fill), "intensity")
 })

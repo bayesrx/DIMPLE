@@ -90,6 +90,7 @@
 #'                                   dist_metric = cor,
 #'                                   metadata = metadata)
 #' print(mltplx_exp_with_pts)
+#' @param symmetric Logical; whether the distance metric is symmetric.
 new_MltplxExperiment = function(x, y, marks, slide_id, window_sizes = NULL,
                                 ps = NULL, bw = NULL,
                                 dist_metric = NULL, metadata = NULL,
@@ -230,7 +231,8 @@ mltplx_experiment_check_inputs = function(x, y, marks, slide_id, ps, bw,window_s
 }
 
 #' @export
-print.MltplxExperiment = function(mltplx_experiment, ...){
+print.MltplxExperiment = function(x, ...) {
+  mltplx_experiment <- x
   cat("MltplxExperiment with", length(mltplx_experiment$mltplx_objects),
       "slides\n")
   if(!is.null(mltplx_experiment$ps) && !is.null(mltplx_experiment$bw)){
@@ -263,7 +265,8 @@ print.MltplxExperiment = function(mltplx_experiment, ...){
 }
 
 #' @export
-as_MltplxExperiment.list = function(l, ...){
+as_MltplxExperiment.list = function(x, ...) {
+  l <- x
   list_classes = map(l, ~ class(.x))
   n_classes = map_dbl(list_classes, ~ length(.x))
   unique_classes = unlist(list_classes) %>% unique()
@@ -375,12 +378,14 @@ as_MltplxExperiment.list = function(l, ...){
 
 #' Convert distance matrix to dataframe
 #'
-#' @param mltplx_experiment object of type `MltplxExperiment`
+#' @param x object of type `MltplxExperiment`
 #' @param reduce_symmetric logical, whether to remove equivalent rows
 #'
 #' @return tibble with dist information
 #' @export
-dist_to_df.MltplxExperiment <- function(mltplx_experiment,reduce_symmetric = FALSE) {
+#' @param ... Additional arguments reserved for methods.
+dist_to_df.MltplxExperiment <- function(x,reduce_symmetric = FALSE, ...) {
+  mltplx_experiment <- x
   if(is.null(mltplx_experiment$metadata))
     warning("you have not attached any metadata")
 
@@ -396,12 +401,14 @@ dist_to_df.MltplxExperiment <- function(mltplx_experiment,reduce_symmetric = FAL
 }
 
 #' Summarize an experiment by slide
-#' @param mltplx_experiment A MltplxExperiment.
+#' @param x A MltplxExperiment.
 #' @param include_counts Append count columns named with the count_ prefix. Defaults
 #'   to FALSE to preserve the historical experiment summary.
 #' @return A table of slide metadata and available pairwise distances.
 #' @export
-as_tibble.MltplxExperiment <- function(mltplx_experiment, include_counts = FALSE) {
+#' @param ... Additional arguments reserved for methods.
+as_tibble.MltplxExperiment <- function(x, include_counts = FALSE, ...) {
+  mltplx_experiment <- x
   if (include_counts) {
     counts <- cell_type_counts(mltplx_experiment) %>%
       rename_with(~ paste0("count_", .x), -any_of("slide_id"))
@@ -432,12 +439,14 @@ as_tibble.MltplxExperiment <- function(mltplx_experiment, include_counts = FALSE
 
 #' Convert quantile distance matrix to dataframe
 #'
-#' @param mltplx_experiment object of type `MltplxExperiment`
+#' @param x object of type `MltplxExperiment`
 #' @param reduce_symmetric logical, whether to remove equivalent rows
 #'
 #' @return tibble with dist information
 #' @export
-qdist_to_df.MltplxExperiment <- function(mltplx_experiment,reduce_symmetric = FALSE) {
+#' @param ... Additional arguments reserved for methods.
+qdist_to_df.MltplxExperiment <- function(x,reduce_symmetric = FALSE, ...) {
+  mltplx_experiment <- x
   if(is.null(mltplx_experiment$metadata))
     warning("you have not attached any metadata")
   map_df(mltplx_experiment$mltplx_objects, qdist_to_df, reduce_symmetric) %>%
@@ -452,7 +461,7 @@ qdist_to_df.MltplxExperiment <- function(mltplx_experiment,reduce_symmetric = FA
 }
 
 #' Update the quantile distance matrices generated for a `MltplxExperiment`
-#' @param mltplx_experiment object of class `MltplxObject` to be updated
+#' @param x object of class `MltplxObject` to be updated
 #' @param dist_metric distance metric to be used; can be any function that takes
 #' in two vectors of the same length and produces a scalar
 #' @param mask_type Name of cell type you want to make a QuantileDist of
@@ -463,11 +472,13 @@ qdist_to_df.MltplxExperiment <- function(mltplx_experiment,reduce_symmetric = FA
 #' distances between distributions.
 #' @return updated `MltplxExperiment` object
 #' @export
-update_qdist.MltplxExperiment <- function(mltplx_experiment,
+#' @param ... Additional arguments reserved for methods.
+update_qdist.MltplxExperiment <- function(x,
                                               dist_metric,
                                               mask_type,
                                               q_probs,
-                                              .dist_metric_name = NULL) {
+                                              .dist_metric_name = NULL, ...) {
+  mltplx_experiment <- x
   slide_ids <- mltplx_experiment$slide_ids
   n_slides <- length(slide_ids)
 
@@ -494,10 +505,12 @@ update_qdist.MltplxExperiment <- function(mltplx_experiment,
 }
 
 #' Get count of cell types in `MltplxExperiment`
-#' @param mltplx_object `MltplxExperiment`
+#' @param x `MltplxExperiment`
 #' @return dataframe of cell type counts in boject
 #' @export
-cell_type_counts.MltplxExperiment <- function(mltplx_experiment) {
+#' @param ... Additional arguments reserved for methods.
+cell_type_counts.MltplxExperiment <- function(x, ...) {
+  mltplx_experiment <- x
   counts <- map_df(mltplx_experiment$mltplx_objects, cell_type_counts)
   if (!nrow(counts)) return(counts)
   mutate(counts, across(-any_of("slide_id"), ~ tidyr::replace_na(.x, 0L)))

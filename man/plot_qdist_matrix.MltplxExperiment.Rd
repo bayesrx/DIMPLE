@@ -4,16 +4,10 @@
 \alias{plot_qdist_matrix.MltplxExperiment}
 \title{Plots quantile distance matrices for selected slides in a \code{MltplxExperiment} object}
 \usage{
-\method{plot_qdist_matrix}{MltplxExperiment}(
-  mltplx_experiment,
-  slide_ids,
-  mode = "heatmap",
-  net_threshold = 0,
-  ...
-)
+\method{plot_qdist_matrix}{MltplxExperiment}(x, slide_ids, mode = "heatmap", net_threshold = 0, ...)
 }
 \arguments{
-\item{mltplx_experiment}{\code{MltplxExperiment} objects}
+\item{x}{\code{MltplxExperiment} objects}
 
 \item{slide_ids}{Vector of ids of slides whose distance matrices you'd like
 to print}

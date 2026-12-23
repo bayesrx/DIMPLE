@@ -3,6 +3,8 @@
 #' Wikipedia's notation.
 #' @param v2 Vector of probabilities- this represents the Q distribution using
 #' Wikipedia's notation.
+#' @param base Base of the logarithm used in the divergence.
+#' @param normalize Logical; normalize the input vectors to sum to one.
 #' @return KLD as double
 #' @export
 kld = function(v1, v2, base = exp(1), normalize = TRUE){

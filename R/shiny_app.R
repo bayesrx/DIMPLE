@@ -9,6 +9,11 @@
 #'
 #' @return The value returned by [shiny::runApp()]. The function normally
 #'   blocks while the application is running.
+#' @importFrom digest digest
+#' @importFrom readxl read_excel
+#' @importFrom shinyjs useShinyjs
+#' @importFrom shinythemes shinytheme
+#' @importFrom waiter autoWaiter
 #' @export
 #'
 #' @examples

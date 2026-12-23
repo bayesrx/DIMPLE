@@ -4,12 +4,14 @@
 \alias{plot_intensity_surface.MltplxObject}
 \title{Plots intensities for selected cell types of \code{MltplxObject} object.}
 \usage{
-\method{plot_intensity_surface}{MltplxObject}(mltplx_object, types = NULL)
+\method{plot_intensity_surface}{MltplxObject}(x, types = NULL, ...)
 }
 \arguments{
-\item{mltplx_object}{\code{MltplxObject} object}
+\item{x}{\code{MltplxObject} object}
 
 \item{types}{Vector of cell types whose intensities you'd like to plot}
+
+\item{...}{Additional arguments reserved for methods.}
 }
 \description{
 Plots intensities for selected cell types of \code{MltplxObject} object.

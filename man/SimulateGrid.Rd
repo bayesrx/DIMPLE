@@ -12,6 +12,8 @@ SimulateGrid(intensity_list, marks = NULL, square_side_length = 1)
 intensity pattern of a given cell type. Each matrix should have the same
 dimensions.}
 
+\item{marks}{Optional cell-type labels for the intensity matrices.}
+
 \item{square_side_length}{a double indicating the side length of each matrix
 entry. Defaults to 1, i.e. each matrix entry is a 1 by 1 unit square.}
 }

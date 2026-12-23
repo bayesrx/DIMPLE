@@ -12,6 +12,10 @@ Wikipedia's notation.}
 
 \item{v2}{Vector of probabilities- this represents the Q distribution using
 Wikipedia's notation.}
+
+\item{base}{Base of the logarithm used in the divergence.}
+
+\item{normalize}{Logical; normalize the input vectors to sum to one.}
 }
 \value{
 KLD as double

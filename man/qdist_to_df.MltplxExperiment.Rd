@@ -4,12 +4,14 @@
 \alias{qdist_to_df.MltplxExperiment}
 \title{Convert quantile distance matrix to dataframe}
 \usage{
-\method{qdist_to_df}{MltplxExperiment}(mltplx_experiment, reduce_symmetric = FALSE)
+\method{qdist_to_df}{MltplxExperiment}(x, reduce_symmetric = FALSE, ...)
 }
 \arguments{
-\item{mltplx_experiment}{object of type \code{MltplxExperiment}}
+\item{x}{object of type \code{MltplxExperiment}}
 
 \item{reduce_symmetric}{logical, whether to remove equivalent rows}
+
+\item{...}{Additional arguments reserved for methods.}
 }
 \value{
 tibble with dist information

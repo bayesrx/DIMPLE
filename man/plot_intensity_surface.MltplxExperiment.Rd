@@ -5,15 +5,20 @@
 \title{Plots intensities for selected cell types and selected slides of
 \code{MltplxExperiment} object.}
 \usage{
-\method{plot_intensity_surface}{MltplxExperiment}(mltplx_experiment, slide_ids, types)
+\method{plot_intensity_surface}{MltplxExperiment}(x, slide_ids, types, ...)
 }
 \arguments{
-\item{mltplx_experiment}{\code{MltplxExperiment} object}
+\item{x}{\code{MltplxExperiment} object}
 
 \item{slide_ids}{Vector of slide ids for which you would like to plot
 the selected cell intensities.}
 
 \item{types}{Vector of cell types whose intensities you'd like to plot}
+
+\item{...}{Additional arguments reserved for methods.}
+}
+\value{
+list of ggplot2 objects
 }
 \description{
 Plots intensities for selected cell types and selected slides of

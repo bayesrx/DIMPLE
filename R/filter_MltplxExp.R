@@ -6,7 +6,7 @@
 #' @return New MltplxExperiment object containing only specified slides
 #' @export
 filter_MltplxExp = function(mltplx_experiment, id_list){
-  if(class(mltplx_experiment) != "MltplxExperiment")
+  if(!inherits(mltplx_experiment, "MltplxExperiment"))
     stop("`mltplx_experiment` argument must be of class `MltplxExperiment`")
   filtered_exp = mltplx_experiment
   filtered_exp$mltplx_objects = purrr::keep(filtered_exp$mltplx_objects,

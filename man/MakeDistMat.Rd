@@ -13,6 +13,8 @@ MakeDistMat(intensity_mat, dist_metric, symmetric = T)
 
 \item{dist_metric}{A distance metric between intensities;  Any function that
 takes in two vectors of equal length and produces a scalar}
+
+\item{symmetric}{Logical; whether the distance metric is symmetric.}
 }
 \value{
 Distance matrix with rows/columns named appropriately

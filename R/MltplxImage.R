@@ -36,7 +36,7 @@ new_MltplxImage = function(x, y, marks, xrange = NULL, yrange = NULL,
     }
     window = owin(xrange, yrange)
   }else{
-    if(class(window) != "owin")
+    if(!inherits(window, "owin"))
       stop("`window` argument must be of class `owin` from `spatstat.geom`")
   }
 
@@ -54,19 +54,22 @@ new_MltplxImage = function(x, y, marks, xrange = NULL, yrange = NULL,
 }
 
 #' @export
-print.MltplxImage = function(im, ...){
+print.MltplxImage = function(x, ...) {
+  im <- x
   cat("MltplxImage object with", im$ppp$n, "cells\n")
   cell_type_str = paste0(im$cell_types, collapse = ", ")
   cat(length(im$cell_types), "cell types:", cell_type_str, "\n")
 }
 
 #' @export
-as.ppp.MltplxImage = function(im){
+as.ppp.MltplxImage = function(X, ...) {
+  im <- X
   return(im$ppp)
 }
 
 #' @export
-as_tibble.MltplxImage = function(im){
+as_tibble.MltplxImage = function(x, ...) {
+  im <- x
   return(
     tibble(
       x = im$ppp$x,
@@ -77,7 +80,8 @@ as_tibble.MltplxImage = function(im){
 }
 
 #' @export
-plot.MltplxImage = function(im, ...){
+plot.MltplxImage = function(x, ...) {
+  im <- x
   print(slide_plot(im, ...))
 }
 

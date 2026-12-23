@@ -2,10 +2,10 @@ Package: DIMPLE
 Title: A package for working with Multiplex Imaging data
 Version: 1.0.0
 Authors@R: 
-    person("First", "Last", , "first.last@example.com", role = c("aut", "cre"),
-           comment = c(ORCID = "YOUR-ORCID-ID"))
+    person("First", "Last", , "first.last@example.com", role = c("aut", "cre"))
 Description: What the package does (one paragraph).
 License: MIT + file LICENSE
+Depends: R (>= 4.1.0)
 Imports:
     dplyr,
     magrittr,
@@ -13,8 +13,10 @@ Imports:
     tibble,
     ggplot2,
     fuzzyjoin,
-    pals,
     broom,
+    sandwich,
+    lmtest,
+    lme4,
     spatstat.explore,
     spatstat.geom,
     tidyr,
@@ -24,14 +26,14 @@ Imports:
     progressr,
     ggraph,
     igraph,
-    stringr,
     shiny,
-    shinythemes,
-    waiter,
-    shinyjs,
     digest,
-    readxl
+    readxl,
+    shinyjs,
+    shinythemes,
+    waiter
 Suggests: 
+    rlang,
     lmerTest,
     covr,
     knitr,
@@ -40,5 +42,5 @@ Suggests:
 Config/testthat/edition: 3
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.2.3
 VignetteBuilder: knitr
+Config/roxygen2/version: 8.1.1

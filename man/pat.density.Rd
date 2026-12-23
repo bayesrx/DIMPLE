@@ -12,6 +12,8 @@ pat.density(pat, eps, sigma, ...)
 \item{eps}{pixel size (won't be exactly this size)}
 
 \item{sigma}{function to estimate bandwidth, usually something like bw.diggle}
+
+\item{...}{Additional arguments passed to the density estimator.}
 }
 \value{
 dataframe in which rows are pixels and columns are cell types

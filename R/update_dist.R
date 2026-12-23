@@ -9,6 +9,7 @@
 #' @importFrom magrittr `%>%`
 #' @importFrom purrr imap
 #' @export
+#' @param symmetric Logical; whether the distance metric is symmetric.
 update_dist = function(mltplx_experiment, dist_metric = jsd,
                        symmetric = TRUE){
   mltplx_objects <- mltplx_experiment$mltplx_objects

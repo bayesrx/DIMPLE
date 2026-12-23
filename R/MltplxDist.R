@@ -7,6 +7,7 @@
 #' used
 #' @return `MltplxDist` object
 #' @export
+#' @param symmetric Logical; whether the distance metric is symmetric.
 new_MltplxDist = function(mltplx_intensity, dist_metric, .dist_metric_name,
                           symmetric = TRUE){
   intensities <- mltplx_intensity$intensities
@@ -25,7 +26,8 @@ new_MltplxDist = function(mltplx_intensity, dist_metric, .dist_metric_name,
 }
 
 #' @export
-print.MltplxDist = function(dist){
+print.MltplxDist = function(x, ...) {
+  dist <- x
   cat("MltplxDist object with", length(dist$cell_types), "cell types\n")
   cat("Distance metric:", dist$metric, "\n")
   cat("\n")

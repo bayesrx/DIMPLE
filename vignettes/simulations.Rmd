@@ -3,7 +3,7 @@ title: "Simulations"
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteBuilder{knitr::knitr}
-  %\VignetteIndexEntry{simulations}
+  %\VignetteIndexEntry{Simulations}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---

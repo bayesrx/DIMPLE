@@ -14,6 +14,8 @@ matrices you wish to update}
 \item{dist_metric}{The distance metric you'd like to use to compute distance
 between vectorized intensities. This can be any function that takes in two
 vectors of equal length and returns a scalar.}
+
+\item{symmetric}{Logical; whether the distance metric is symmetric.}
 }
 \value{
 Updated \code{MltplxExperiment} object

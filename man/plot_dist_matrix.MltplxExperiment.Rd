@@ -5,7 +5,7 @@
 \title{Plots distance matrices for selected slides in a \code{MltplxExperiment} object}
 \usage{
 \method{plot_dist_matrix}{MltplxExperiment}(
-  mltplx_experiment,
+  x,
   slide_ids,
   mode = "heatmap",
   net_threshold = 0,
@@ -14,7 +14,7 @@
 )
 }
 \arguments{
-\item{mltplx_experiment}{\code{MltplxExperiment} objects}
+\item{x}{\code{MltplxExperiment} objects}
 
 \item{slide_ids}{Vector of ids of slides whose distance matrices you'd like
 to print}

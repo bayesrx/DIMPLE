@@ -1,5 +1,5 @@
 #' Plots quantile distance matrices for selected slides in a `MltplxExperiment` object
-#' @param mltplx_experiment `MltplxExperiment` objects
+#' @param x `MltplxExperiment` objects
 #' @param slide_ids Vector of ids of slides whose distance matrices you'd like
 #' to print
 #' @param mode String indicating plot type, either "heatmap" or "network"
@@ -10,9 +10,10 @@
 #' @importFrom magrittr `%>%`
 #' @import ggplot2
 #' @export
-plot_qdist_matrix.MltplxExperiment <- function(mltplx_experiment, slide_ids,
+plot_qdist_matrix.MltplxExperiment <- function(x, slide_ids,
                                                mode = "heatmap",
                                                net_threshold = 0, ...) {
+  mltplx_experiment <- x
 
   filtered_exp = filter_MltplxExp(mltplx_experiment, slide_ids)
   lapply(filtered_exp, function(slide) {

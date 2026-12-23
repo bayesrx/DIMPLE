@@ -4,6 +4,8 @@
 #' Note that JSD is symmetric, so jsd(v1, v2) = jsd(v2, v1).
 #' @param v1 First vector of values
 #' @param v2 Second vector of values
+#' @param base Base of the logarithm used in the divergence.
+#' @param normalize Logical; normalize the input vectors to sum to one.
 #' @return JSD as double
 #' @export
 jsd = function(v1, v2, base = 2, normalize = TRUE){

@@ -1,14 +1,16 @@
 #' Plots intensities for selected cell types and selected slides of
 #' `MltplxExperiment` object.
-#' @param mltplx_experiment `MltplxExperiment` object
+#' @param x `MltplxExperiment` object
 #' @param slide_ids Vector of slide ids for which you would like to plot
 #' the selected cell intensities.
 #' @param types Vector of cell types whose intensities you'd like to plot
 #' @return list of ggplot2 objects
 #' @importFrom magrittr `%>%`
 #' @import ggplot2
+#' @param ... Additional arguments reserved for methods.
 #' @export
-plot_intensity_surface.MltplxExperiment <- function(mltplx_experiment,slide_ids,types) {
+plot_intensity_surface.MltplxExperiment <- function(x,slide_ids,types, ...) {
+  mltplx_experiment <- x
   if(is.null(mltplx_experiment[[1]]$mltplx_intensity))
     stop("intensities have not been generated for this MltplxExperiment")
 

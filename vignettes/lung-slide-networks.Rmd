@@ -9,11 +9,16 @@ vignette: >
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7,
-                      fig.height = 4.2, dpi = 100, error = FALSE)
+                      fig.height = 4.2, dpi = 100, error = FALSE,
+                      eval = isTRUE(getOption("DIMPLE.run_lung_vignette", FALSE)))
 set.seed(42)
 ```
 
 How similar are the spatial distributions of CD4 and CD8 cells on a lung tissue slide? We start with the marked cell locations, inspect their estimated intensities, and read their Jensen–Shannon distance from a network. We then compare that pair across patients using two ways to handle repeated slides.
+
+The code in this walkthrough is displayed without execution during package
+builds because it requires a large external dataset. To execute the chunks,
+set `options(DIMPLE.run_lung_vignette = TRUE)` before rendering this vignette.
 
 ## Load the lung cancer experiment
 

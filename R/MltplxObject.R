@@ -71,6 +71,7 @@
 #' )
 #' print(obj_3)
 #'
+#' @param symmetric Logical; whether the distance metric is symmetric.
 new_MltplxObject = function(x, y, marks,slide_id, xrange = NULL, yrange = NULL,
                             ps = NULL, bw = NULL,
                             dist_metric = NULL, .dist_metric_name = NULL,
@@ -115,7 +116,8 @@ new_MltplxObject = function(x, y, marks,slide_id, xrange = NULL, yrange = NULL,
 }
 
 #' @export
-print.MltplxObject = function(mltplx_object, ...){
+print.MltplxObject = function(x, ...) {
+  mltplx_object <- x
   cat("MltplxObject \n")
   cat("Slide id:", mltplx_object$slide_id, "\n")
   cat("Image with", mltplx_object$mltplx_image$ppp$n, "cells across",
@@ -145,7 +147,7 @@ print.MltplxObject = function(mltplx_object, ...){
 }
 
 #' Plots distance matrix of `MltplxObject`, if one has been generated.
-#' @param mltplx_object Object of class `MltplxObject`
+#' @param x Object of class `MltplxObject`
 #' @param mode String indicating plot type, either "heatmap" or "network"
 #' @param net_threshold Minimum absolute distance to retain in the network.
 #' @param invert_dist Use one minus distance for network edge weights.
@@ -155,9 +157,10 @@ print.MltplxObject = function(mltplx_object, ...){
 #' @importFrom magrittr `%>%`
 #' @import ggplot2
 #' @export
-plot_dist_matrix.MltplxObject <- function(mltplx_object, mode = "heatmap",
+plot_dist_matrix.MltplxObject <- function(x, mode = "heatmap",
                                    net_threshold = 0, invert_dist = TRUE,
                                    symmetric=TRUE, ...) {
+  mltplx_object <- x
   if(is.null(mltplx_object$mltplx_dist))
     stop("no distance matrix has been generated for this `MltplxObject`; see `update_object_dist` function")
   if(mode == "heatmap") {
@@ -190,7 +193,7 @@ plot_dist_matrix.MltplxObject <- function(mltplx_object, mode = "heatmap",
 }
 
 #' Plots quantile distance matrices for selected slides in a `MltplxExperiment` object
-#' @param mltplx_object `MltplxObject` objects
+#' @param x `MltplxObject` objects
 #' @param mode String indicating plot type, either "heatmap" or "network"
 #' @param net_threshold When mode is "network", edges below this absolute value are
 #' excluded from the plot
@@ -201,9 +204,11 @@ plot_dist_matrix.MltplxObject <- function(mltplx_object, mode = "heatmap",
 #' @importFrom magrittr `%>%`
 #' @import ggplot2
 #' @export
-plot_qdist_matrix.MltplxObject <- function(mltplx_object, mode = "heatmap",
+#' @param ... Additional arguments reserved for methods.
+plot_qdist_matrix.MltplxObject <- function(x, mode = "heatmap",
                                            net_threshold = 0, invert_dist = TRUE,
-                                           node.counts = NULL, node.labels = TRUE) {
+                                           node.counts = NULL, node.labels = TRUE, ...) {
+  mltplx_object <- x
   stopifnot("Quantile distances must exist" = is.list(mltplx_object$quantile_dist) &&
               !is.null(mltplx_object$quantile_dist$quantile_dist_array))
   if(mode == "heatmap") {
@@ -261,6 +266,7 @@ update_object_intensity = function(mltplx_object, ps, bw){
 #' name of the distance metric you use
 #' @return updated `MltplxObject` object
 #' @export
+#' @param symmetric Logical; whether the distance metric is symmetric.
 update_object_dist = function(mltplx_object, dist_metric,
                               .dist_metric_name = NULL,
                               symmetric = TRUE){
@@ -281,13 +287,15 @@ update_object_dist = function(mltplx_object, dist_metric,
 }
 
 #' Plots intensities for selected cell types of `MltplxObject` object.
-#' @param mltplx_object `MltplxObject` object
+#' @param x `MltplxObject` object
 #' @param types Vector of cell types whose intensities you'd like to plot
 #' @return NULL
 #' @importFrom magrittr `%>%`
 #' @import ggplot2
 #' @export
-plot_intensity_surface.MltplxObject <- function(mltplx_object,types = NULL) {
+#' @param ... Additional arguments reserved for methods.
+plot_intensity_surface.MltplxObject <- function(x,types = NULL, ...) {
+  mltplx_object <- x
   if(is.null(mltplx_object$mltplx_intensity))
     stop("intensities have not been generated for this `MltplxObject`")
 
@@ -325,13 +333,15 @@ plot_intensity_surface.MltplxObject <- function(mltplx_object,types = NULL) {
 
 #' Convert distance matrix to dataframe
 #'
-#' @param mltplx_object object of type `MltplxObject`
+#' @param x object of type `MltplxObject`
 #' @param reduce_symmetric logical, whether to remove equivalent rows
 #'
 #' @return tibble with dist information
 #' @export
-dist_to_df.MltplxObject <- function(mltplx_object,
-                                    reduce_symmetric = FALSE) {
+#' @param ... Additional arguments reserved for methods.
+dist_to_df.MltplxObject <- function(x,
+                                    reduce_symmetric = FALSE, ...) {
+  mltplx_object <- x
   if(!is.null(mltplx_object$mltplx_dist)) {
     mat <- mltplx_object$mltplx_dist$dist
 
@@ -355,12 +365,14 @@ dist_to_df.MltplxObject <- function(mltplx_object,
 
 #' Quantile distance matrix to dataframe
 #'
-#' @param mltplx_object object of type `MltplxObject`
+#' @param x object of type `MltplxObject`
 #' @param reduce_symmetric logical, whether to remove equivalent rows
 #'
 #' @return tibble with dist information
 #' @export
-qdist_to_df.MltplxObject <- function(mltplx_object,reduce_symmetric = TRUE) {
+#' @param ... Additional arguments reserved for methods.
+qdist_to_df.MltplxObject <- function(x,reduce_symmetric = TRUE, ...) {
+  mltplx_object <- x
 
   has_quantile_dist = !is.null(mltplx_object$quantile_dist) &&
                         (length(mltplx_object$quantile_dist) > 1 ||
@@ -400,12 +412,13 @@ qdist_to_df.MltplxObject <- function(mltplx_object,reduce_symmetric = TRUE) {
 }
 
 #' Plot a slide or one of its derived measurements
-#' @param mltplx_object A MltplxObject.
+#' @param x A MltplxObject.
 #' @param type One of image, intensity, dist or qdist.
 #' @param ... Arguments passed to the selected plotting method.
 #' @return A ggplot.
 #' @export
-plot.MltplxObject = function(mltplx_object, ..., type = c("image", "intensity", "dist", "qdist")){
+plot.MltplxObject = function(x, ..., type = c("image", "intensity", "dist", "qdist")) {
+  mltplx_object <- x
   switch(match.arg(type),
     image = plot(mltplx_object$mltplx_image, ..., id = mltplx_object$slide_id),
     intensity = {
@@ -418,7 +431,7 @@ plot.MltplxObject = function(mltplx_object, ..., type = c("image", "intensity", 
 }
 
 #' Update the quantile distance matrices generated for a specific `MltplxObject`
-#' @param mltplx_object object of class `MltplxObject` to be updated
+#' @param x object of class `MltplxObject` to be updated
 #' @param dist_metric distance metric to be used; can be any function that takes
 #' in two vectors of the same length and produces a scalar
 #' @param mask_type Name of cell type you want to make a QuantileDist of
@@ -429,11 +442,13 @@ plot.MltplxObject = function(mltplx_object, ..., type = c("image", "intensity", 
 #' distances between distributions.
 #' @return updated `MltplxObject` object
 #' @export
-update_qdist.MltplxObject <- function(mltplx_object,
+#' @param ... Additional arguments reserved for methods.
+update_qdist.MltplxObject <- function(x,
                                           dist_metric,
                                           mask_type,
                                           q_probs,
-                                          .dist_metric_name = NULL) {
+                                          .dist_metric_name = NULL, ...) {
+  mltplx_object <- x
 
   if(!(mask_type %in% colnames(mltplx_object$mltplx_intensity$intensities))){
     warning(paste0("cell type ", mask_type, " not present in slide with id ",
@@ -462,10 +477,12 @@ update_qdist.MltplxObject <- function(mltplx_object,
 }
 
 #' Get count of cell types in `MltplxObject`
-#' @param mltplx_object `MltplxObject`
+#' @param x `MltplxObject`
 #' @return dataframe of cell type counts in boject
 #' @export
-cell_type_counts.MltplxObject <- function(mltplx_object) {
+#' @param ... Additional arguments reserved for methods.
+cell_type_counts.MltplxObject <- function(x, ...) {
+  mltplx_object <- x
   types <- union(mltplx_object$mltplx_image$cell_types, mltplx_object$count_types)
   marks <- factor(mltplx_object$mltplx_image$ppp$marks, levels = types)
   counts <- tibble::as_tibble_row(as.list(table(marks)))

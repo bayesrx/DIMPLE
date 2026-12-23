@@ -4,13 +4,15 @@
 \alias{as_tibble.MltplxExperiment}
 \title{Summarize an experiment by slide}
 \usage{
-\method{as_tibble}{MltplxExperiment}(mltplx_experiment, include_counts = FALSE)
+\method{as_tibble}{MltplxExperiment}(x, include_counts = FALSE, ...)
 }
 \arguments{
-\item{mltplx_experiment}{A MltplxExperiment.}
+\item{x}{A MltplxExperiment.}
 
 \item{include_counts}{Append count columns named with the count_ prefix. Defaults
 to FALSE to preserve the historical experiment summary.}
+
+\item{...}{Additional arguments reserved for methods.}
 }
 \value{
 A table of slide metadata and available pairwise distances.

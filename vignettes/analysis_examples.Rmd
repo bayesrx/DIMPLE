@@ -1,13 +1,17 @@
 ---
 title: "Example Analysis Workflow"
-output: html_document
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Example Analysis Workflow}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
 ---
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
 
-devtools::load_all()
-library(tidyverse)
+library(DIMPLE)
+library(dplyr)
 ```
 
 ## Setting up the data

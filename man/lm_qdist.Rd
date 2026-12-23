@@ -8,33 +8,126 @@ lm_qdist(
   mltplx_experiment,
   group_factor,
   interval,
-  agg_fun = median,
+  method = c("lm", "lmer", "quasibinomial"),
+  agg_fun = NULL,
   covariates = NULL,
   slide_ids = NULL,
   types = NULL,
-  adjust_counts = TRUE
+  adjust_counts = TRUE,
+  counts_transform = log1p,
+  robust_se = TRUE,
+  robust_se_type = "HC1",
+  link = "logit"
 )
 }
 \arguments{
-\item{mltplx_experiment}{MltplxExperiment object}
+\item{mltplx_experiment}{MltplxExperiment object.}
 
-\item{group_factor}{currently only supports binary group_factor. Must be a string for a column name in metadata.}
+\item{group_factor}{currently only supports binary group_factor.
+Must be a string for a column name in metadata.}
 
-\item{interval}{string, which interval to condition on}
+\item{interval}{string, which interval to condition on.}
 
-\item{agg_fun}{function to aggregate slide-level measurements to patient level. Must have option to remove NA rows via \code{na.rm = T}.}
+\item{method}{one of \code{"lm"}, \code{"lmer"}, or
+\code{"quasibinomial"}. See Details.}
 
-\item{covariates}{vector of metadata columns to adjust for in linear model}
+\item{agg_fun}{function to aggregate slide-level measurements to
+patient level. Optional; ignored for mixed-effects models
+(see \code{method} below). Defaults to \code{NULL}/no
+aggregation.}
 
-\item{slide_ids}{vector of slide_ids}
+\item{covariates}{vector of metadata columns to adjust for in
+linear model.}
 
-\item{types}{vector of types}
+\item{slide_ids}{vector of slide_ids.}
 
-\item{adjust_counts}{whether or not to adjust for the total counts of each cell type in the linear model}
+\item{types}{vector of cell types.}
+
+\item{adjust_counts}{whether or not to adjust for the total counts
+of each cell type in the linear model.}
+
+\item{counts_transform}{function applied to each count predictor
+after optional aggregation. Defaults to
+\code{\link[base]{log1p}}. Use identity (\code{\link[base]{I}})
+for raw counts.}
+
+\item{robust_se}{use cluster-robust adjustments for standard errors
+in cases where there are multiple slides recorded per patient.
+Defaults to \code{TRUE}.}
+
+\item{robust_se_type}{specify the type of robust standard error
+adjustment. Defaults to \code{"HC1"}; \code{"HC0"}, \code{"HC2"},
+or \code{"HC3"} may also be used (see
+\code{\link[sandwich]{vcovCL}} for details).}
+
+\item{link}{name of link function used when
+\code{method = "quasibinomial"}. Defaults to \code{"logit"}.}
 }
 \value{
-tibble containing all pairwise type comparisons between the groups in the grouping factor, along with inferential statistics
+tibble containing all pairwise type comparisons between the
+groups in the grouping factor, along with inferential statistics.
 }
 \description{
-Linear model of between-group differences in quantile dist at specific quantile
+Fits one of three main types of regression models to
+(\code{DIMPLE}-generated) pairwise cell type-type quantile distance
+outcomes. Models are fitted to each pairwise distance separately;
+the Benjamini Hochberg (1995) procedure is used to adjust for
+multiple testing.
+}
+\details{
+Users specify the type of regression model via the \code{method}
+argument. Broadly, \code{"lm"} and \code{"lmer"} (linear and linear
+mixed-effects regression, respectively) are generally applicable
+regardless of what measure has been used to generate the distance
+outcomes. The third option, \code{"quasibinomial"}, is a more
+specialized method, appropriate only when the distance measure is
+constrained to take values in the unit interval (as with the
+\code{DIMPLE} default, \code{\link{jsd}}).
+
+When the data contain multiple slides per patient, within-patient
+distance outcomes are typically correlated. Typically, inferences
+that do not account for this correlation may suffer from an
+elevated false positive rate. \code{lm_qdist} provides three main
+ways to handle this situation.
+
+\enumerate{
+\item Use \code{method = "lm"} or \code{"quasibinomial"} with
+\code{robust_se = TRUE}. The latter flag tells \code{lm_qdist}
+to use "cluster-robust, sandwich-type" estimates for standard
+errors (after MacKinnon and White, 1985).
+
+\item Use \code{method = "lmer"}, which tells \code{lm_qdist} to
+use linear mixed effects regression and include patient-level
+random intercepts.
+
+\item Aggregate information across slides within patient prior to
+modeling, reducing the data to a one-"row"-per-patient type of
+format. Patient-level aggregation is more of a legacy option as
+it may lose power relative to the two options above, but can be
+useful in some situations. Provide a function value to the
+\code{agg_fun} argument, and use \code{method = "lm"} or
+\code{"quasibinomial"} to tell \code{lm_qdist} to pre-aggregate
+the data. For example, to aggregate using median values, set,
+\code{agg_fun = \(x) median(x, na.rm = TRUE)}. Then, say a
+particular patient's data is associated with three slides and
+has slide-level distances equal to (0.1, 0.5, 0.6) for cell
+types A and B. For the A-B pair, these three slides would be
+reduced to the patient-level median, 0.5, prior to analyses.
+}
+
+By default, all cell type-cell type distance models are adjusted
+for slide-level counts of the respective component cell types.
+Users may specify a function to transform the counts through the
+\code{counts_transform} argument. Although we typically always
+recommend cell type count adjustment, it can be suppressed by
+setting \code{adjust_counts = FALSE}.
+}
+\references{
+Benjamini Y and Hochberg Y (1995) Controlling the false discovery rate: A Practical and powerful approach to multiple testing. JRSSB 57(1):289–300. \doi{10.1111/j.2517-6161.1995.tb02031.x}.
+
+MacKinnon JG, White H (1985) Some heteroskedasticity-consistent covariance matrix estimators with improved finite sample properties. J Econom 29(3):305–325. \doi{10.1016/0304-4076(85)90158-7}.
+}
+\seealso{
+\code{\link[lme4]{lmer}}, \code{\link[sandwich]{vcovCL}},
+\code{\link[stats]{glm}}
 }

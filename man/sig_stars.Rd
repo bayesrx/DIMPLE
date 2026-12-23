@@ -6,6 +6,13 @@
 \usage{
 sig_stars(alpha = 0.05, p_values = "p.adj", color = "white")
 }
+\arguments{
+\item{alpha}{Significance threshold.}
+
+\item{p_values}{Name of the column containing p-values.}
+
+\item{color}{Text color for significance stars.}
+}
 \description{
 ggplot helper to color heatmap tiles by whether or not they are significant according to an adjusted p-value
 }

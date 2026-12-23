@@ -20,6 +20,8 @@ takes in two vectors of equal length and produces a scalar}
 
 \item{.dist_metric_name}{String representing the name of the distance metric
 used}
+
+\item{symmetric}{Logical; whether the distance metric is symmetric.}
 }
 \value{
 \code{MltplxDist} object

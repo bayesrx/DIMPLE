@@ -5,6 +5,7 @@
 #' @param dist_metric A distance metric between intensities;  Any function that
 #' takes in two vectors of equal length and produces a scalar
 #' @return Distance matrix with rows/columns named appropriately
+#' @param symmetric Logical; whether the distance metric is symmetric.
 MakeDistMat = function(intensity_mat, dist_metric, symmetric=T){
   # If there is only one cell type, return 1 x 1 matrix with NA entry
   if(ncol(intensity_mat) == 1){

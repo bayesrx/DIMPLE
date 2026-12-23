@@ -4,16 +4,10 @@
 \alias{update_qdist.MltplxObject}
 \title{Update the quantile distance matrices generated for a specific \code{MltplxObject}}
 \usage{
-\method{update_qdist}{MltplxObject}(
-  mltplx_object,
-  dist_metric,
-  mask_type,
-  q_probs,
-  .dist_metric_name = NULL
-)
+\method{update_qdist}{MltplxObject}(x, dist_metric, mask_type, q_probs, .dist_metric_name = NULL, ...)
 }
 \arguments{
-\item{mltplx_object}{object of class \code{MltplxObject} to be updated}
+\item{x}{object of class \code{MltplxObject} to be updated}
 
 \item{dist_metric}{distance metric to be used; can be any function that takes
 in two vectors of the same length and produces a scalar}
@@ -26,6 +20,8 @@ that these ranges \emph{can} overlap.}
 
 \item{.dist_metric_name}{The distance metric you want to use to compute
 distances between distributions.}
+
+\item{...}{Additional arguments reserved for methods.}
 }
 \value{
 updated \code{MltplxObject} object

@@ -5,7 +5,7 @@
 \title{Plots distance matrix of \code{MltplxObject}, if one has been generated.}
 \usage{
 \method{plot_dist_matrix}{MltplxObject}(
-  mltplx_object,
+  x,
   mode = "heatmap",
   net_threshold = 0,
   invert_dist = TRUE,
@@ -14,7 +14,7 @@
 )
 }
 \arguments{
-\item{mltplx_object}{Object of class \code{MltplxObject}}
+\item{x}{Object of class \code{MltplxObject}}
 
 \item{mode}{String indicating plot type, either "heatmap" or "network"}
 

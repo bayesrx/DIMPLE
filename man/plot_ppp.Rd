@@ -13,6 +13,9 @@ plot_ppp(mltplx_experiment, slide_ids)
 \item{slide_ids}{Vector of slide ids whose point processes you would like
 to plot.}
 }
+\value{
+list of ggplot2 objects
+}
 \description{
 Plots the point processes associated with selected slides of  a
 \code{MltplxExperiment} object.

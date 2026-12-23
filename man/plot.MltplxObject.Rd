@@ -4,10 +4,10 @@
 \alias{plot.MltplxObject}
 \title{Plot a slide or one of its derived measurements}
 \usage{
-\method{plot}{MltplxObject}(mltplx_object, ..., type = c("image", "intensity", "dist", "qdist"))
+\method{plot}{MltplxObject}(x, ..., type = c("image", "intensity", "dist", "qdist"))
 }
 \arguments{
-\item{mltplx_object}{A MltplxObject.}
+\item{x}{A MltplxObject.}
 
 \item{...}{Arguments passed to the selected plotting method.}
 

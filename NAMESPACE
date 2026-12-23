@@ -81,12 +81,32 @@ import(dplyr)
 import(ggplot2)
 import(purrr)
 import(tidyr)
+importFrom(digest,digest)
 importFrom(fuzzyjoin,fuzzy_join)
 importFrom(grDevices,colorRampPalette)
-importFrom(magrittr,`%>%`)
+importFrom(magrittr,"%>%")
 importFrom(purrr,imap)
-importFrom(spatstat.geom,as.ppp)
-importFrom(spatstat.geom,owin)
-importFrom(spatstat.geom,ppp)
-importFrom(stats,reorder)
+importFrom(readxl,read_excel)
+importFrom(shinyjs,useShinyjs)
+importFrom(shinythemes,shinytheme)
+importFrom(spatstat.geom,
+  as.ppp,
+  owin,
+  ppp
+)
+importFrom(stats,
+  coef,
+  na.action,
+  na.omit,
+  p.adjust,
+  quantile,
+  quasibinomial,
+  reorder,
+  rpois,
+  runif,
+  setNames,
+  vcov
+)
 importFrom(tibble,tibble)
+importFrom(utils,combn)
+importFrom(waiter,autoWaiter)

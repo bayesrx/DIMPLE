@@ -4,10 +4,12 @@
 \alias{cell_type_counts.MltplxObject}
 \title{Get count of cell types in \code{MltplxObject}}
 \usage{
-\method{cell_type_counts}{MltplxObject}(mltplx_object)
+\method{cell_type_counts}{MltplxObject}(x, ...)
 }
 \arguments{
-\item{mltplx_object}{\code{MltplxObject}}
+\item{x}{\code{MltplxObject}}
+
+\item{...}{Additional arguments reserved for methods.}
 }
 \value{
 dataframe of cell type counts in boject
