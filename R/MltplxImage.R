@@ -106,6 +106,6 @@ slide_plot <- function(im, id = NULL, types = im$cell_types, background = NULL, 
     theme(text = element_text(colour = "#22211d"), panel.grid = element_blank(),
           strip.background = element_blank(), axis.title = element_blank(),
           axis.text = element_blank(), axis.ticks = element_blank(),
-          plot.title = element_text(face = "bold", size = 8.5),
+          plot.title = element_text(face = "bold", size = 12),
           legend.text = element_text(size = 7.5), legend.position = "bottom")
 }
