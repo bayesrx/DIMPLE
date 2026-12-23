@@ -7,10 +7,10 @@ Authors@R: c(
     person("Veera", "Baladandayuthapani", role = "aut"),
     person("Nate", "Osher", role = "aut"),
     person("Arvind", "Rao", role = "aut"),
-    person("Michael", "Kleinsasser", role = c("aut", "cre")),
+    person("Michael", "Kleinsasser", email = "mkleinsa@umich.edu", role = c("aut", "cre")),
     person("Nicholas", "Lesniak", role = "aut"),
     person("Andrew", "Whiteman", role = "aut")
-    )
+  )
 Description: What the package does (one paragraph).
 License: MIT + file LICENSE
 Depends: R (>= 4.1.0)
