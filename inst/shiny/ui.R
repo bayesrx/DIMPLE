@@ -615,6 +615,16 @@ fluidPage(
                         column(
                             width = 4,
                             selectInput(
+                                "regression_outcome",
+                                "Distance outcome",
+                                choices = c("Whole-slide distances" = "dist",
+                                            "Quantile-specific distances" = "qdist"),
+                                selected = "dist"
+                            ),
+                            conditionalPanel("input.regression_outcome == 'qdist'",
+                                selectInput("regression_interval", "Quantile interval",
+                                            choices = character(0))),
+                            selectInput(
                                 "regression_group_factor",
                                 "Covariate to test",
                                 choices = c("Select a two-level covariate" = "")
@@ -626,19 +636,38 @@ fluidPage(
                                 multiple = TRUE
                             ),
                             selectInput("regression_method", "Model",
-                                        choices = c("Patient-level linear model" = "lm",
-                                                    "Patient random intercept" = "lmer")),
-                            conditionalPanel("input.regression_method == 'lm'", selectInput(
+                                        choices = c("Linear model" = "lm",
+                                                    "Patient random intercept" = "lmer",
+                                                    "Quasibinomial model" = "quasibinomial"),
+                                        selected = "lm"),
+                            conditionalPanel("input.regression_method != 'lmer'", selectInput(
                                 "regression_agg",
                                 "Patient-level aggregation",
                                 choices = c(
+                                    "None (individual slides)" = "none",
                                     "Median" = "median",
                                     "Mean" = "mean",
                                     "Maximum" = "max",
                                     "Minimum" = "min"
                                 ),
-                                selected = "median"
+                                selected = "none"
                             )),
+                            conditionalPanel("input.regression_method != 'lmer'",
+                                checkboxInput("regression_robust_se",
+                                              "Patient-clustered robust standard errors",
+                                              value = TRUE),
+                                conditionalPanel("input.regression_robust_se",
+                                    selectInput("regression_robust_se_type", "Robust SE type",
+                                                choices = c("HC0", "HC1", "HC2", "HC3"),
+                                                selected = "HC1"))),
+                            conditionalPanel("input.regression_method == 'quasibinomial'",
+                                selectInput("regression_link", "Link function",
+                                            choices = c("Logit" = "logit", "Probit" = "probit",
+                                                        "Complementary log-log" = "cloglog",
+                                                        "Cauchit" = "cauchit", "Log" = "log",
+                                                        "Identity" = "identity", "Square root" = "sqrt",
+                                                        "Inverse" = "inverse", "Inverse squared" = "1/mu^2"),
+                                            selected = "logit")),
                             selectInput(
                                 "regression_adjust_counts",
                                 "Adjust for cell-type counts",
@@ -649,7 +678,7 @@ fluidPage(
                                 selectInput("regression_transform", "Count transformation",
                                             choices = c("log1p(count)" = "log1p", "Raw count" = "identity"))),
                             p(
-                                "The linear model aggregates distances and counts by patient. The random-intercept model uses individual slides. The heatmap shows FDR-adjusted p-values.",
+                                "Linear and quasibinomial models use individual slides by default, with patient-clustered robust standard errors. Optional aggregation summarizes distances and counts within patient. The random-intercept model uses individual slides and ignores aggregation and robust SE settings. Quasibinomial models require distances between 0 and 1. The heatmap shows FDR-adjusted p-values.",
                                 class = "helper-text"
                             )
                         ),

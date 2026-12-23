@@ -259,15 +259,7 @@ function(input, output, session) {
       grouping_var = .(attr(rows, "grouping_var")))))
   })
   output$cohort_regression_heatmap_code <- renderText({
-    group <- req(input$regression_group_factor)
-    covs <- intersect(input$regression_covariates, setdiff(regression_metadata_variables(), group))
-    fit <- bquote(DIMPLE::lm_dist(exp, group_factor = .(group), agg_fun = .(as.name(req(input$regression_agg))),
-                         method = .(req(input$regression_method)),
-                         counts_transform = .(if (identical(input$regression_transform, "identity")) quote(identity) else quote(log1p)),
-                         covariates = .(if (length(covs)) covs else NULL),
-                         adjust_counts = .(identical(input$regression_adjust_counts, "yes")))
-    )
-    paste0("results <- ", show_code(fit), "\n",
+    paste0("results <- ", show_code(regression_model_call()), "\n",
            'DIMPLE::plot_dist_regression_heatmap(results, p_val_col = "p.adj")')
   })
 
@@ -563,6 +555,27 @@ function(input, output, session) {
     }
   )
 
+  regression_intervals <- reactive({
+    exp <- experiment()
+    req(exp)
+    if (is.null(exp$metadata) || !length(exp$mltplx_objects) ||
+        !all(vapply(exp$mltplx_objects, function(obj) {
+          is.list(obj$quantile_dist) &&
+            !is.null(obj$quantile_dist$quantile_dist_array)
+        }, logical(1)))) return(character(0))
+    rows <- DIMPLE::qdist_to_df(exp, reduce_symmetric = TRUE)
+    unique(as.character(rows$interval))
+  })
+
+  observe({
+    intervals <- regression_intervals()
+    current <- isolate(input$regression_interval)
+    selected <- if (!is.null(current) && current %in% intervals) current else
+      if (length(intervals)) intervals[[1]] else character(0)
+    updateSelectInput(session, "regression_interval", choices = intervals,
+                      selected = selected)
+  })
+
   regression_metadata_variables <- reactive({
     exp <- experiment()
     req(exp)
@@ -664,7 +677,18 @@ function(input, output, session) {
       ))
     }
 
-    if (is.null(exp$dist_metric_name)) {
+    if (identical(input$regression_outcome, "qdist") &&
+        !length(regression_intervals())) {
+      return(div(
+        class = "notice",
+        strong("Quantile regression requires quantile distances for every slide."),
+        tags$br(),
+        "Compute quantile distances before selecting an interval for regression."
+      ))
+    }
+
+    if (!identical(input$regression_outcome, "qdist") &&
+        is.null(exp$dist_metric_name)) {
       return(div(
         class = "notice",
         strong("Regression requires pairwise distances."),
@@ -678,7 +702,7 @@ function(input, output, session) {
         class = "notice",
         strong("A patient_id column is required for this regression screen."),
         tags$br(),
-        "The restored analysis aggregates repeated slides within patient before fitting each model."
+        "Patient identifiers are used for clustered standard errors, optional aggregation, and random intercepts."
       ))
     }
 
@@ -694,21 +718,51 @@ function(input, output, session) {
     NULL
   })
 
-  regression_agg_fun <- reactive({
-    switch(
-      input$regression_agg,
-      mean = base::mean,
-      max = base::max,
-      min = base::min,
-      stats::median
+  regression_model_call <- reactive({
+    group <- req(input$regression_group_factor)
+    method <- req(input$regression_method)
+    covs <- intersect(input$regression_covariates,
+                      setdiff(regression_metadata_variables(), group))
+    agg <- if (identical(method, "lmer")) NULL else switch(
+      req(input$regression_agg),
+      none = NULL,
+      median = quote(function(x) stats::median(x, na.rm = TRUE)),
+      mean = quote(function(x) base::mean(x, na.rm = TRUE)),
+      max = quote(function(x) base::max(x, na.rm = TRUE)),
+      min = quote(function(x) base::min(x, na.rm = TRUE))
     )
+    robust <- !identical(method, "lmer") && isTRUE(input$regression_robust_se)
+    args <- list(
+      quote(exp), group_factor = group, method = method, agg_fun = agg,
+      covariates = if (length(covs)) covs else NULL,
+      adjust_counts = identical(input$regression_adjust_counts, "yes"),
+      counts_transform = if (identical(input$regression_transform, "identity"))
+        quote(identity) else quote(log1p),
+      robust_se = robust,
+      robust_se_type = if (robust) req(input$regression_robust_se_type) else "HC1",
+      link = if (identical(method, "quasibinomial")) req(input$regression_link) else "logit"
+    )
+    fun <- quote(DIMPLE::lm_dist)
+    if (identical(input$regression_outcome, "qdist")) {
+      fun <- quote(DIMPLE::lm_qdist)
+      args$interval <- req(input$regression_interval)
+    }
+    as.call(c(list(fun), args))
   })
 
   cohort_regression_results <- reactive({
     exp <- experiment()
     req(exp)
     validate(need(!is.null(exp$metadata), "Regression requires patient metadata."))
-    validate(need(!is.null(exp$dist_metric_name), "Regression requires pairwise distances."))
+    quantile <- identical(input$regression_outcome, "qdist")
+    if (quantile) {
+      validate(need(length(regression_intervals()) > 0,
+                    "Quantile regression requires quantile distances for every slide."))
+      validate(need(input$regression_interval %in% regression_intervals(),
+                    "Select an available quantile interval."))
+    } else {
+      validate(need(!is.null(exp$dist_metric_name), "Regression requires pairwise distances."))
+    }
     validate(need("patient_id" %in% names(exp$metadata), "Regression requires a patient_id metadata column."))
 
     group_factor <- input$regression_group_factor
@@ -717,23 +771,18 @@ function(input, output, session) {
       "Select a two-level covariate to test."
     ))
 
-    covariates <- input$regression_covariates
-    covariates <- intersect(covariates, setdiff(regression_metadata_variables(), group_factor))
-    if (length(covariates) == 0) {
-      covariates <- NULL
+    if (identical(input$regression_method, "quasibinomial")) {
+      rows <- if (quantile) DIMPLE::qdist_to_df(exp, reduce_symmetric = TRUE) else
+        DIMPLE::dist_to_df(exp, reduce_symmetric = TRUE)
+      values <- if (quantile) rows$qdist[rows$interval == input$regression_interval] else rows$dist
+      validate(need(any(!is.na(values)) &&
+                      all(is.na(values) | (is.finite(values) & values >= 0 & values <= 1)),
+                    "Quasibinomial regression requires distances between 0 and 1. Use a linear model for other distance measures."))
     }
 
     withProgress(message = "Fitting pairwise regression models", value = 0, {
-      incProgress(0.15, detail = "Preparing patient-level distances")
-      result <- DIMPLE::lm_dist(
-        exp,
-        group_factor = group_factor,
-        agg_fun = regression_agg_fun(),
-        method = req(input$regression_method),
-        counts_transform = if (identical(input$regression_transform, "identity")) identity else log1p,
-        covariates = covariates,
-        adjust_counts = identical(input$regression_adjust_counts, "yes")
-      )
+      incProgress(0.15, detail = "Preparing distances and patient identifiers")
+      result <- eval(regression_model_call(), envir = list(exp = exp))
       incProgress(0.85, detail = "Applying FDR correction")
       result
     })
@@ -745,7 +794,10 @@ function(input, output, session) {
 
     DIMPLE::plot_dist_regression_heatmap(results, p_val_col = "p.adj") +
       labs(
-        title = paste("Pairwise distance association with", input$regression_group_factor),
+        title = if (identical(input$regression_outcome, "qdist"))
+          paste("Quantile", input$regression_interval, "distance association with",
+                input$regression_group_factor) else
+          paste("Pairwise distance association with", input$regression_group_factor),
         subtitle = "Tile color shows the regression coefficient; significance stars use FDR-adjusted p-values."
       )
   }
