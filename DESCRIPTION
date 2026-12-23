@@ -1,8 +1,16 @@
 Package: DIMPLE
 Title: A package for working with Multiplex Imaging data
-Version: 1.0.0
-Authors@R: 
-    person("First", "Last", , "first.last@example.com", role = c("aut", "cre"))
+Version: 1.0.1
+Authors@R: c(
+    person("Maria", "Masotti", role = "aut"),
+    person("Joel", "Eliason", role = "aut"),
+    person("Veera", "Baladandayuthapani", role = "aut"),
+    person("Nate", "Osher", role = "aut"),
+    person("Arvind", "Rao", role = "aut"),
+    person("Michael", "Kleinsasser", role = c("aut", "cre")),
+    person("Nicholas", "Lesniak", role = "aut"),
+    person("Andrew", "Whiteman", role = "aut")
+    )
 Description: What the package does (one paragraph).
 License: MIT + file LICENSE
 Depends: R (>= 4.1.0)
